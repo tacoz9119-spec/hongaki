@@ -609,6 +609,64 @@ html.ipad .mm .mrow,html.ipad .mm .mcho,html.ipad .mm .mcho button{height:40px;m
 .sybox input,.rbread,.fbox input,.nbox textarea,#fbText{border-radius:5px}
 #olList button,#pplList .pn,#rList button,#fList button,#lList button,#olList.sorting li.dragging{border-radius:5px}
 .panel button,.frow button,#bFocusOff,#ctxMenu button,#olList .grip{border-radius:4px}
+/* ===== メニューとボックスの見直し（Version 1.71。Bunpitu 1.31 と同じ） ===== */
+/* 見出しの右の「閉じる」は×のアイコン */
+.panel .phead button.pclose{flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0!important;border-radius:4px;
+  background:transparent!important;color:var(--muted)!important;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.panel .phead button.pclose:hover{background:var(--pill)!important;color:var(--ink)!important}
+.panel .phead button.pclose svg{display:block}
+/* ボックスの幅を中身に合わせる（狭い画面では画面幅−32pxまで） */
+#docsPanel .panel,#delPanel .panel{width:min(360px,calc(100vw - 32px))}
+#manPanel .panel,#histPanel .panel{width:min(480px,calc(100vw - 32px))}
+/* 確認のボタン：枠と塗りのない文字のボタンを右下に並べる */
+.cbtns{display:flex;justify-content:flex-end;align-items:center;gap:4px;flex-wrap:wrap}
+.panel .cbtns button.tbtn{height:32px;min-height:32px;font-size:14px;padding:0 12px;border:0!important;border-radius:4px;background:transparent!important;color:var(--ink)!important;font-weight:400}
+.panel .cbtns button.tbtn.go{color:var(--accent)!important;font-weight:700}
+.panel .cbtns button.tbtn:hover{background:var(--pill)!important}
+#delPanel .delq{margin-bottom:4px}
+/* ログイン：2つの欄を1つの枠にまとめ、パスワード欄の右端の→でログインする */
+#syFields{display:flex;flex-direction:column;gap:0;border:1px solid var(--edge);border-radius:5px;overflow:hidden;background:var(--paper)}
+#syFields:focus-within{border-color:var(--accent)}
+#syFields:empty{display:none}
+#syFields input,.sybox #syFields input{height:40px;box-sizing:border-box;font:inherit;font-size:14px;padding:0 12px;border:0;border-radius:0;background:transparent;color:var(--ink);outline:none;width:100%;min-width:0}
+#syFields input:focus{outline:none}
+#syFields .lgrow{display:flex;align-items:center;border-top:1px solid var(--edge)}
+#syFields .lgrow input{flex:1 1 auto}
+.panel #syFields #syGo{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;border:0!important;border-radius:0;background:transparent!important;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.panel #syFields #syGo:hover:not(:disabled){background:var(--pill)!important}
+.panel #syFields #syGo:disabled{opacity:.3;cursor:default}
+.lglinks{display:flex;gap:20px;align-items:center}
+.panel .lglinks button.lnk{font-size:12px;color:var(--ink);align-self:auto}
+@media (max-width:719px){ #syFields input,.sybox #syFields input{font-size:16px} }
+/* 原稿を開く・以前の版：メニューと同じ1行の並び */
+#docList.lrows,#histList.lrows,#histDead.lrows{border:0;border-radius:0;overflow:visible;gap:0}
+.lrows li+li{border-top:0!important}
+.panel .lrows button.lrow,#docList button.lrow,#histList button.lrow,#histDead button.lrow{width:100%;height:32px;min-height:32px;padding:0 10px 0 0;border:0!important;border-radius:5px;background:transparent!important;
+  display:flex;align-items:center;gap:0;text-align:left;font-size:14px;color:var(--ink);font-weight:400}
+.panel .lrows button.lrow:hover,.panel .lrows li.sel>button.lrow{background:var(--pill)!important}
+#docList button.lrow,#histList button.lrow,#histDead button.lrow{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;grid-template-columns:none;min-height:32px;height:32px;border-radius:5px;gap:0}
+#docList li.cur button{background:transparent}
+.lrows .mck{flex:0 0 24px;text-align:center;font-size:13px}
+#histList .lrow,#histDead .lrow{padding-left:10px!important}
+.lrows .lt{flex:1 1 auto;font-size:14px;font-weight:400;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lrows .lw{margin-left:10px;font-size:12px;color:var(--muted)}
+.lrows .lm{flex:0 0 auto;margin-left:12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#histList .hdet{border-radius:5px;margin:2px 0 6px;padding:10px 12px 8px;gap:6px}
+#histList .hdet .cbtns{margin-right:-8px}
+.panel button.hback{align-self:flex-start}
+/* ルビ：選んだ文字の横に出す小さな入力枠 */
+#rubyPop{position:fixed;z-index:58;width:208px;box-sizing:border-box;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:8px;
+  box-shadow:0 6px 24px rgba(0,0,0,.16);padding:8px;display:flex;flex-direction:column;gap:6px;font-family:var(--f-ui)}
+#rubyPop[hidden]{display:none}
+#rubyPop .rbread{height:32px;box-sizing:border-box;width:100%;font:inherit;font-size:14px;padding:0 10px;border:1px solid var(--accent);border-radius:5px;background:var(--paper);color:var(--ink);outline:none}
+#rubyPop .rbfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rubyPop .rbhint{font-size:12px;color:var(--muted);line-height:1.4}
+#rubyPop .rbhint span{display:inline-block;white-space:nowrap}
+#rubyPop .lnk{white-space:nowrap;flex:0 0 auto}
+#rubyPop .lnk{font-size:12px;color:var(--accent)}
+html[data-theme="dark"] #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)} }
+@media (max-width:719px){ #rubyPop .rbread{font-size:16px} }
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -727,68 +785,63 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <button id="bFocusOff" type="button" aria-label="集中モードを終える" title="集中モードを終える"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg></button>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="docsTitle">
-    <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup" id="syncGroup">
       <div class="small" id="syncOff" hidden>同期の設定（firebase-config.js）がまだのため、原稿はこの端末にだけ保存されます。設定の方法は手順書をご覧ください。</div>
       <div id="syncOut" class="sybox" hidden>
         <div class="small">ログインすると、ほかの端末と同期します。</div>
         <div id="syFields"></div>
-        <div class="pbtns">
-          <button id="syLogin" type="button" class="solid">ログイン</button>
-          <button id="sySignup" type="button">新規登録</button>
+        <div class="lglinks">
           <button id="syForgot" type="button" class="lnk">パスワードを忘れた</button>
+          <button id="sySignup" type="button" class="lnk">新規登録</button>
         </div>
         <div class="small err" id="syMsg" role="status"></div>
-      </div>
-      <div id="syncIn" class="sybox" hidden>
-        <div class="small">ログイン中：<b id="syEmail"></b><br>最後に同期した日時：<span id="syLast"></span></div>
-        <div class="pbtns">
-          <button id="syNow" type="button">今すぐ同期</button>
-          <button id="syLogout" type="button">ログアウト</button>
-        </div>
       </div>
     </div>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="manTitle">
-    <div class="phead"><h2 id="manTitle">原稿を開く</h2><button id="mpClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="manTitle">原稿を開く</h2><button id="mpClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup" id="docsGroup">
-      <div class="hrow"><h3>保存した原稿</h3><button id="pNew" type="button" class="addnew">＋新規</button></div>
-      <ul id="docList"></ul>
-    </div>
-  </div>
-</div>
-<div class="scrim" id="bakPanel" hidden>
-  <div class="panel" role="dialog" aria-labelledby="bakTitle">
-    <div class="phead"><h2 id="bakTitle">バックアップ</h2><button id="bkClose" type="button">閉じる</button></div>
-    <div class="pgroup">
-      <div class="pbtns">
-        <button id="pBackup" type="button">すべての原稿をバックアップ</button>
-        <button id="pRestore" type="button">バックアップから読み込む</button>
-      </div>
-      <div class="small">メモや表紙の設定も含めて、すべての原稿を1つのファイル（.json）に保存します。読み込むと、原稿が追加されます（同じ内容の原稿は追加しません）。</div>
+      <ul id="docList" class="lrows"></ul>
     </div>
   </div>
 </div>
 <div class="scrim" id="delPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="delTitle">
-    <div class="phead"><h2 id="delTitle">この原稿を削除</h2><button id="dlClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="delTitle">この原稿を削除</h2><button id="dlClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup">
       <div class="delq">「<span id="delName"></span>」を削除しますか？</div>
-      <div class="pbtns">
-        <button id="pDelYes" type="button" class="solid">削除する</button>
-        <button id="pDelNo" type="button">やめる</button>
+      <div class="cbtns">
+        <button id="pDelNo" type="button" class="tbtn">やめる</button>
+        <button id="pDelYes" type="button" class="tbtn go">削除する</button>
       </div>
     </div>
   </div>
 </div>
 <div class="scrim" id="helpPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="helpTitle">
-    <div class="phead"><h2 id="helpTitle">ヘルプ</h2><button id="hpClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="helpTitle">ヘルプ</h2><button id="hpClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup">
       <h3>原稿の保存</h3>
       <div class="small" id="saveNote">原稿はこの端末の中に保存され、ログインしていれば同期用のサーバー（Firebase）にも送られます。「テキストを読み込む」で読み込んだテキストは、新しい原稿として追加されます。</div>
+    </div>
+    <div class="pgroup">
+      <h3>同期とバックアップ</h3>
+      <div class="small">「その他」の「ログイン…」からログインすると、ほかの端末と同期します。ログイン中は、「その他」に「今すぐ同期」と「ログアウト」が出ます。</div>
+      <div class="small">「原稿」の「バックアップを保存」は、メモや表紙の設定も含めて、すべての原稿を1つのファイル（.json）に保存します。「バックアップから読み込む…」で読み込むと、原稿が追加されます（同じ内容の原稿は追加しません）。</div>
+    </div>
+    </div>
+    <div class="pgroup">
+      <h3>以前の版</h3>
+      <div class="small">この端末の中に、原稿を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）に自動で残します。残すのは直近の5件と、それより前は30日分を1日1件です。</div>
+      <div class="small">「原稿」の「以前の版…」で版を選び、「この版に戻す」を押すと、原稿がその版の内容に置き換わります。戻す前の状態も版として残るので、元に戻したくなったときは、その版を選び直してください。</div>
+    </div>
+    <div class="pgroup">
+      <h3>ルビ</h3>
+      <div class="small">文字を選んで上部の「ルビ」を押すと、選んだ文字の横に読みの入力枠が出ます。読みを入れてEnterで付け、Escでやめます。</div>
+      <div class="small">原稿には「｜親文字《よみ》」の形で入ります。この形を直接入力しても、ルビになります。付けたルビは、原稿用紙の読みの部分を押すと、同じ枠で直したり外したりできます。</div>
     </div>
     <div class="pgroup">
       <h3>書き出し</h3>
@@ -812,7 +865,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.70</div>
+      <div class="small aux">Version 1.71</div>
     </div>
   </div>
 </div>
@@ -823,6 +876,11 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <button id="pCopy" type="button">本文をコピー</button>
   <button id="pImport" type="button">テキストを読み込む</button>
   <button id="pHist" type="button">以前の版</button>
+  <button id="pNew" type="button">新しい原稿</button>
+  <button id="pBackup" type="button">バックアップを保存</button>
+  <button id="pRestore" type="button">バックアップから読み込む</button>
+  <button id="syNow" type="button">今すぐ同期</button>
+  <button id="syLogout" type="button">ログアウト</button>
   <input type="checkbox" id="pHnum">
   <input type="checkbox" id="pCover">
   <input type="checkbox" id="pCoverRed">
@@ -839,22 +897,21 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div id="subMenu" class="mm" role="menu" hidden></div>
 <div class="scrim" id="histPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="histTitle">
-    <div class="phead"><h2 id="histTitle">以前の版</h2><button id="hClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="histTitle">以前の版</h2><button id="hClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup">
       <h3 id="histHead"></h3>
-      <div class="pbtns"><button id="hBack" type="button" hidden>この原稿の版を見る</button></div>
-      <ul id="histList"></ul>
-      <div class="small">この端末の中に、原稿を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）に自動で残します。残すのは直近の5件と、それより前は30日分を1日1件です。版を選んで「この版に戻す」を押すと、原稿がその版の内容に置き換わります。戻す前の状態も版として残るので、元に戻したくなったときは、その版を選び直してください。</div>
+      <button id="hBack" type="button" class="lnk hback" hidden>この原稿の版を見る</button>
+      <ul id="histList" class="lrows"></ul>
     </div>
     <div class="pgroup" id="histDeadG" hidden>
-      <h3>削除された原稿</h3>
-      <ul id="histDead"></ul>
+      <h3>削除した原稿</h3>
+      <ul id="histDead" class="lrows"></ul>
     </div>
   </div>
 </div>
 <div class="scrim" id="cmpPanel" hidden>
   <div class="panel wide" role="dialog" aria-labelledby="cmpTitle">
-    <div class="phead"><h2 id="cmpTitle">版の比較</h2><button id="cmpClose" type="button">閉じる</button></div>
+    <div class="phead"><h2 id="cmpTitle">版の比較</h2><button id="cmpClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup">
       <h3 id="cmpHead"></h3>
       <div class="small cmpsum" id="cmpSum"></div>
@@ -863,21 +920,9 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div id="cmpBody"></div>
   </div>
 </div>
-<div class="scrim" id="rubyPanel" hidden>
-  <div class="panel" role="dialog" aria-labelledby="rubyTitle">
-    <div class="phead"><h2 id="rubyTitle">ルビ</h2><button id="rbClose" type="button">閉じる</button></div>
-    <div class="pgroup">
-      <h3>ルビを付ける文字</h3>
-      <div id="rbBase" class="rbbase"></div>
-      <h3>読み</h3>
-      <input id="rbRead" type="text" autocomplete="off" spellcheck="false" aria-label="読み" class="rbread">
-      <div class="pbtns">
-        <button id="rbOk" type="button" class="solid">ルビを付ける</button>
-        <button id="rbDel" type="button" hidden>ルビを外す</button>
-      </div>
-      <div class="small">原稿には「｜親文字《よみ》」の形で入ります。この形を直接入力しても、ルビになります。付けたルビは、原稿用紙の読みの部分を押すと、ここで直したり外したりできます。</div>
-    </div>
-  </div>
+<div id="rubyPop" role="dialog" aria-label="ルビ" hidden>
+  <input id="rbRead" type="text" autocomplete="off" spellcheck="false" aria-label="読み" class="rbread">
+  <div class="rbfoot"><span class="rbhint"><span>Enterで付ける・</span><span>Escでやめる</span></span><button id="rbDel" type="button" class="lnk" hidden>ルビを外す</button></div>
 </div>
 <input type="file" id="fileIn" accept=".txt,text/plain" hidden>
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
@@ -885,7 +930,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="scrim" id="fallback" hidden><div class="panel">
   <div class="note">自動コピーできませんでした。下のテキストを選択してコピーしてください。</div>
   <textarea id="fbText" readonly></textarea>
-  <div class="pbtns"><button id="fbClose" type="button">閉じる</button></div>
+  <div class="pbtns"><button id="fbClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
 </div></div>
 <div id="ctxMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="cut">カット</button>
@@ -2458,29 +2503,29 @@ titleIn.addEventListener('input',()=>{ title=titleIn.value; markDirty(); saveCac
 
 
 /* ---------- 「その他」パネル ---------- */
+const fmtShort=t=>{ if(!t) return ''; const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
 const fmtDate=t=>{ if(!t) return ''; const d=new Date(t); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
 function refreshPanel(){ if(!$('docsPanel').hidden||!$('manPanel').hidden) renderList(); }
 function renderList(){
   const F=fronts(); $('pHnum').checked=!!notes.hnum; $('pCover').checked=cover; $('pCoverRed').checked=!!notes.coverRed; $('pCoverRed').disabled=!cover; $('pCast').checked=!!F.cast; $('pSyn').checked=!!F.syn;
   /* 同期 */
-  $('syncOff').hidden=!!CFG; $('syncOut').hidden=!CFG||!!uid; $('syncIn').hidden=!CFG||!uid;
-  if(uid){ $('syEmail').textContent=userEmail; $('syLast').textContent=lastSync?fmtDate(lastSync):'まだ同期していません'; }
+  $('syncOff').hidden=!!CFG; $('syncOut').hidden=!CFG||!!uid; $('docsTitle').textContent=CFG?'ログイン':'同期';
   /* 原稿の一覧 */
   const items=liveList();
   $('docList').innerHTML=items.map(x=>{
     const cur=x.id===curId, t=cur?title:x.title, n=cur?countChars(doc):countChars([...(x.d||'')]);
-    return `<li class="${cur?'cur':''}"><button type="button" data-id="${x.id}">
-      <span class="t">${esc(t||'無題')}</span>
-      <span class="m">${n.toLocaleString('ja-JP')}字・${fmtDate(x.updatedAt)}${x.dirty&&CFG&&!x.sample?'・同期待ち':''}</span>
-      ${cur?'<span class="chip">編集中</span>':''}</button></li>`;
+    return `<li><button type="button" class="lrow${cur?' cur':''}" data-id="${x.id}"><span class="mck">${cur?'✓':''}</span>`+
+      `<span class="lt">${esc(t||'無題')}</span><span class="lm">${n.toLocaleString('ja-JP')}字・${fmtShort(x.updatedAt)}${x.dirty&&CFG&&!x.sample?'・同期待ち':''}</span></button></li>`;
   }).join('');
 }
 async function openSync(){ ta.blur(); $('syMsg').textContent=''; await saveLocalNow(); $('docsPanel').hidden=false; renderList(); }
 async function openMan(){ ta.blur(); await saveLocalNow(); $('manPanel').hidden=false; renderList(); }
 const prepMenu=async()=>{ try{ await saveLocalNow(); }catch(e){} };
-const recentDocs=()=>liveList().slice(0,3).map(x=>({id:x.id,t:x.id===curId?title:x.title}));
-const syncHint=()=>!CFG?'同期なし':(uid?'ログイン中':'未ログイン');
-function closeDP(){ ['docsPanel','manPanel','bakPanel','delPanel','helpPanel'].forEach(id=>$(id).hidden=true); }
+/* 「その他」メニューの同期の行：設定なし→「同期…」、未ログイン→「ログイン…」、ログイン中→「今すぐ同期」「ログアウト」（Version 1.71） */
+const syncRows=()=>!CFG?[{open:openSync,label:'同期…',hint:'同期なし'}]
+  :!uid?[{open:openSync,label:'ログイン…'}]
+  :[{act:'syNow',label:'今すぐ同期',hint:lastSync?fmtShort(lastSync)+' に同期済み':'まだ同期していません'},{act:'syLogout',label:'ログアウト',hint:userEmail||''}];
+function closeDP(){ ['docsPanel','manPanel','delPanel','helpPanel'].forEach(id=>$(id).hidden=true); }
 $('mpClose').addEventListener('click',()=>$('manPanel').hidden=true);
 $('manPanel').addEventListener('click',e=>{ if(e.target===$('manPanel')) $('manPanel').hidden=true; });
 $('pClose').addEventListener('click',()=>closeDP());
@@ -2496,11 +2541,25 @@ function rubyTarget(){
   return null;
 }
 let rubyT=null;
+/* ルビの入力枠：選んだ文字（またはルビ）のすぐ横に出す小さな枠（Version 1.71）
+   右に14px離して置き、上端は選んだ範囲の上端−4px。右に入らないときは左に出す */
+function placeRuby(){
+  const t=rubyT, pop=$('rubyPop'); if(!t||pop.hidden) return;
+  const tmp=document.createElement('div'); tmp.innerHTML=spanBoxes([[t.a,t.b]]); selLayer.appendChild(tmp);
+  let L0=Infinity,T0=Infinity,R0=-Infinity,B0=-Infinity;
+  tmp.querySelectorAll('div').forEach(d=>{ const q=d.getBoundingClientRect(); L0=Math.min(L0,q.left); T0=Math.min(T0,q.top); R0=Math.max(R0,q.right); B0=Math.max(B0,q.bottom); });
+  tmp.remove(); if(L0===Infinity) return;
+  const vv=window.visualViewport, vw=vv?vv.width:innerWidth, vh=vv?vv.height:innerHeight;
+  const w=pop.offsetWidth, h=pop.offsetHeight;
+  let x=R0+14; if(x+w>vw-8) x=L0-14-w; x=Math.max(8,Math.min(x,vw-w-8));
+  const y=Math.max(8,Math.min(T0-4,vh-h-8));
+  pop.style.left=Math.round(x)+'px'; pop.style.top=Math.round(y)+'px';
+}
 function openRuby(t){
   rubyT=t; if(!rubyT) return;
-  ta.blur(); $('rbBase').textContent=rubyT.base; $('rbRead').value=rubyT.read; $('rbDel').hidden=!rubyT.g;
-  $('rbOk').textContent=rubyT.g?'読みを直す':'ルビを付ける';
-  $('rubyPanel').hidden=false; setTimeout(()=>{ $('rbRead').focus(); $('rbRead').select(); },50);
+  ta.blur(); $('rbRead').value=rubyT.read; $('rbDel').hidden=!rubyT.g;
+  $('rubyPop').hidden=false; placeRuby();
+  $('rbRead').focus({preventScroll:true}); $('rbRead').select();
 }
 $('bRuby').addEventListener('click',()=>openRuby(rubyTarget()));
 /* 原稿用紙のルビ（読み）を押すと、そのルビを直す・外す画面を開く */
@@ -2511,24 +2570,27 @@ sheets.addEventListener('pointerdown',e=>{
   openRuby({a:g.s,b:g.e,base:doc.slice(g.bs,g.be).join(''),read:doc.slice(g.rs,g.re).join(''),g});
 },true);
 sheets.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.ruby[data-s]')){ e.preventDefault(); e.stopPropagation(); } },true);
-function closeRuby(){ $('rubyPanel').hidden=true; rubyT=null; ta.focus({preventScroll:true}); }
+function closeRuby(){ if($('rubyPop').hidden&&!rubyT) return; $('rubyPop').hidden=true; rubyT=null; ta.focus({preventScroll:true}); }
 function putRuby(chars,caretAt){
   const t=rubyT; if(!t) return;
   snapshot('ruby'); lastKind='';
   doc.splice(t.a,t.b-t.a,...chars); anchor=null; caret=caretAt;
   markDirty(); render(); closeRuby();
 }
-$('rbOk').addEventListener('click',()=>{
+function applyRuby(){
   const rd=$('rbRead').value.replace(/[｜《》\n]/g,'').trim(); if(!rubyT) return;
   if(!rd){ $('rbRead').focus(); return; }
   const chars=['｜',...rubyT.base,'《',...rd,'》'];
   putRuby(chars,rubyT.a+chars.length);
-});
+}
 $('rbDel').addEventListener('click',()=>{ if(rubyT&&rubyT.g) putRuby([...rubyT.base],rubyT.a+[...rubyT.base].length); });
-$('rbRead').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); $('rbOk').click(); } if(e.key==='Escape') closeRuby(); });
-$('rbClose').addEventListener('click',closeRuby);
-
-$('rubyPanel').addEventListener('click',e=>{ if(e.target===$('rubyPanel')) closeRuby(); });
+$('rbRead').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); applyRuby(); } if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closeRuby(); } });
+$('rubyPop').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
+/* 枠の外を押すと、何も変えずに閉じる */
+document.addEventListener('pointerdown',e=>{ if(!$('rubyPop').hidden&&!e.target.closest('#rubyPop')&&!e.target.closest('#bRuby')) closeRuby(); },true);
+window.addEventListener('scroll',()=>placeRuby(),{passive:true});
+window.addEventListener('resize',()=>placeRuby());
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>placeRuby());
 const HIST_DEV=DEVICE, HIST_CUR=()=>Object.assign(editorRec(),{sample:!!(recs.get(curId)||{}).sample}), HIST_FLUSH=()=>saveLocalNow(), HIST_LIVE=()=>new Set(liveList().map(r=>r.id).concat(curId?[curId]:[]));
 /* ---------- 以前の版（この端末の中だけに残す） ----------
    原稿を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）に、原稿の全体を自動で残す。
@@ -2631,19 +2693,20 @@ async function renderHist(){
   const ul=$('histList');
   let all=[]; try{ all=(await htx('readonly',s=>s.getAll()))||[]; }catch(e){ ul.innerHTML='<li class="small hnone">以前の版を読み込めませんでした。</li>'; return; }
   const mine=all.filter(x=>x.doc===histDocId).sort((a,b)=>b.at-a.at), isCur=histDocId===curId, now=isCur?countChars(doc):null;
-  $('histHead').textContent=isCur?'この原稿「'+(title||'無題')+'」':'削除された原稿「'+((mine[0]&&mine[0].title)||'無題')+'」';
+  $('histHead').textContent=isCur?'この原稿「'+(title||'無題')+'」':'削除した原稿「'+((mine[0]&&mine[0].title)||'無題')+'」';
   $('hBack').hidden=isCur;
   if(!mine.length) ul.innerHTML='<li class="small hnone">まだ以前の版はありません。原稿を開いたときなどに、自動で残ります。</li>';
   else ul.innerHTML=mine.map(x=>{
     const dd=now==null?'':x.chars===now?'・今と同じ字数':x.chars>now?'・今より'+(x.chars-now).toLocaleString('ja-JP')+'字多い':'・今より'+(now-x.chars).toLocaleString('ja-JP')+'字少ない';
     const sel=histSel===x.k, pv=esc((x.d||'').replace(/\n+/g,'／').slice(0,200));
-    return `<li class="${sel?'sel':''}"><button type="button" data-k="${x.k}"><span class="t">${histWhen(x.at)}</span><span class="m">${HIST_WHY[x.why]||''}（${esc(x.dev||'')}）・${x.chars.toLocaleString('ja-JP')}字${dd}</span></button>`+
-      (sel?`<div class="hdet"><div class="hprev">${pv||'（本文なし）'}</div><div class="pbtns">${isCur?`<button type="button" data-cmp="${x.k}">今の原稿と比べる</button>`:''}<button type="button" class="solid" data-restore="${x.k}">この版に戻す</button></div></div>`:'')+'</li>';
+    return `<li class="${sel?'sel':''}"><button type="button" class="lrow" data-k="${x.k}" title="${esc(x.dev||'')}"><span class="lt">${histWhen(x.at)}<span class="lw">${HIST_WHY[x.why]||''}</span></span><span class="lm">${x.chars.toLocaleString('ja-JP')}字</span></button>`+
+      (sel?`<div class="hdet"><div class="hprev">${pv||'（本文なし）'}</div><div class="small">${x.chars.toLocaleString('ja-JP')}字${dd}</div><div class="cbtns">${isCur?`<button type="button" class="tbtn" data-cmp="${x.k}">今の原稿と比べる</button>`:''}<button type="button" class="tbtn go" data-restore="${x.k}">この版に戻す</button></div></div>`:'')+'</li>';
   }).join('');
   const live=HIST_LIVE(), dead=new Map();
   all.forEach(x=>{ if(!live.has(x.doc)){ const o=dead.get(x.doc); if(!o||o.at<x.at) dead.set(x.doc,x); } });
   $('histDeadG').hidden=!dead.size;
-  $('histDead').innerHTML=[...dead.values()].sort((a,b)=>b.at-a.at).map(x=>`<li><button type="button" data-doc="${esc(String(x.doc))}"><span class="t">${esc(x.title||'無題')}</span><span class="m">最後の版：${histWhen(x.at)}</span></button></li>`).join('');
+  $('histDead').innerHTML=[...dead.values()].sort((a,b)=>b.at-a.at).map(x=>{ const d=new Date(x.at);
+    return `<li><button type="button" class="lrow" data-doc="${esc(String(x.doc))}"><span class="lt">${esc(x.title||'無題')}</span><span class="lm">${d.getMonth()+1}/${d.getDate()} 削除</span></button></li>`; }).join('');
 }
 async function histRestore(k){
   let x=null; try{ x=await htx('readonly',s=>s.get(k)); }catch(e){}
@@ -2891,8 +2954,18 @@ function updPageNav(){
 
 /* ログインの入力欄は、「その他」を開いてログイン画面を表示している間だけ置く。
    ページにパスワード欄があると、iPadのSafariが本文の入力中にもパスワードの候補を出すため */
-const SY_FIELDS='<input id="syMail" type="email" inputmode="email" placeholder="メールアドレス" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="メールアドレス">'+
-  '<input id="syPass" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" aria-label="パスワード">';
+const SY_FIELDS='<input id="syMail" type="email" inputmode="email" placeholder="メールアドレス" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="メールアドレス" enterkeyhint="next">'+
+  '<div class="lgrow"><input id="syPass" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" aria-label="パスワード" enterkeyhint="go">'+
+  '<button id="syGo" type="button" aria-label="ログイン" title="ログイン" disabled><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h10.5M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button></div>';
+/* 2つの欄のどちらかが空のあいだは、→（ログイン）を押せなくする */
+const syReady=()=>{ const m=$('syMail'), pw=$('syPass'), g=$('syGo'); if(g) g.disabled=!(m&&pw&&m.value.trim()&&pw.value); return g&&!g.disabled; };
+$('syFields').addEventListener('input',syReady);
+$('syFields').addEventListener('click',e=>{ if(e.target.closest('#syGo')&&syReady()) doAuth('login'); });
+$('syFields').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229) return;
+  if(e.target.id==='syMail'){ e.preventDefault(); $('syPass').focus(); }
+  else if(e.target.id==='syPass'){ e.preventDefault(); if(syReady()) doAuth('login'); }
+});
 function syncFields(){
   const want=!$('docsPanel').hidden&&!$('syncOut').hidden, box=$('syFields');
   if(want&&!box.firstChild) box.innerHTML=SY_FIELDS;
@@ -2990,10 +3063,9 @@ async function doAuth(kind){
   try{
     if(kind==='signup') await FB.createUserWithEmailAndPassword(auth,em,pw);
     else await FB.signInWithEmailAndPassword(auth,em,pw);
-    $('syPass').value=''; toast(kind==='signup'?'登録しました。同期を始めます':'ログインしました。同期を始めます');
+    $('syPass').value=''; $('docsPanel').hidden=true; toast(kind==='signup'?'登録しました。同期を始めます':'ログインしました。同期を始めます');
   }catch(e){ $('syMsg').textContent=authMsg(e); }
 }
-$('syLogin').addEventListener('click',()=>doAuth('login'));
 $('sySignup').addEventListener('click',()=>doAuth('signup'));
 $('syForgot').addEventListener('click',async()=>{
   const em=$('syMail').value.trim();
@@ -3203,19 +3275,18 @@ async function boot(){
    ・実際の処理は、画面に出さない部品（#stash）のボタンやチェックボックスを押して行う */
 const MENUS={
   bMan:()=>{
-    const R=recentDocs();
     return [
       {act:'pNew',label:'新しい原稿'},
       {open:openMan,label:'原稿を開く…'},
       {act:'pImport',label:'テキストを読み込む…'},
-      ...(R.length?[{cap:'最近の原稿'},...R.map(x=>({doc:x.id,label:x.t||'無題',on:x.id===curId}))]:[]),
       '-',
       {act:'pTxt',label:'テキストで書き出す'},
       {act:'pPdf',label:'PDFで書き出す'},
       {act:'pCopy',label:'本文をコピー'},
       '-',
       {act:'pHist',label:'以前の版…'},
-      {open:()=>{ ta.blur(); $('bakPanel').hidden=false; },label:'バックアップ…'},
+      {act:'pBackup',label:'バックアップを保存'},
+      {act:'pRestore',label:'バックアップから読み込む…'},
       '-',
       {open:()=>{ ta.blur(); $('delName').textContent=title||'無題'; $('delPanel').hidden=false; },label:'この原稿を削除…',danger:true}
     ];
@@ -3238,7 +3309,7 @@ const MENUS={
     {chk:'pCast',label:'登場人物表'},
     {chk:'pSyn',label:'あらすじ'},
     '-',
-    ...(typeof openSync==='function'?[{open:openSync,label:'同期…',hint:syncHint()}]:[]),
+    ...syncRows(),
     {open:()=>{ ta.blur(); renderList(); $('helpPanel').hidden=false; },label:'ヘルプ…'}
   ]
 };
@@ -3253,7 +3324,7 @@ function closeMenu(back){
 }
 function drawMenu(){
   const m=$('topMenu');
-  menuItems=MENUS[menuFor]();
+  menuItems=MENUS[menuFor]().filter(it=>!it||!it.act||$(it.act));   /* その版にない部品の行は出さない */
   m.innerHTML=menuItems.map((it,i)=>{
     if(it==='-') return '<div class="msep" role="separator"></div>';
     if(it.cap) return `<div class="mcap">${esc(it.cap)}</div>`;
@@ -3370,7 +3441,7 @@ window.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('resize',()=>{ if(menuFor) closeMenu(); });
 /* ボックスの「閉じる」と、外側を押したときの閉じ方 */
-[['bakPanel','bkClose'],['delPanel','dlClose'],['helpPanel','hpClose']].forEach(([p,c])=>{
+[['delPanel','dlClose'],['helpPanel','hpClose']].forEach(([p,c])=>{
   $(c).addEventListener('click',()=>$(p).hidden=true);
   $(p).addEventListener('click',e=>{ if(e.target===$(p)) $(p).hidden=true; });
 });

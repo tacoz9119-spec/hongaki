@@ -597,6 +597,18 @@ html.ipad .mm{min-width:300px}
 html.ipad #subMenu{min-width:200px}
 html.ipad .mm .mrow,html.ipad .mm .mcho,html.ipad .mm .mcho button{height:40px;min-height:40px;flex-basis:40px}
 .delq{font-size:14px;line-height:1.6}
+/* ===== 角の丸みを3段階にそろえる（Version 1.70）=====
+   大きい枠 8px（パネル・メニュー・一覧の枠・カプセル状の札）／中くらい 5px（行の背景・お知らせ・入力欄・プレビューの枠）／小さい部品 4px（ボタン・つまみ）
+   上部の帯（題名〜雲のアイコンの行）は変えない */
+.panel{border-radius:8px}
+.mm,#ctxMenu{border-radius:8px}
+#docList,#histList,#histDead{border-radius:8px}
+#docList .chip,.chips button{border-radius:8px}
+#toast{border-radius:5px}
+#cmpBody .hunk{border-radius:5px}
+.sybox input,.rbread,.fbox input,.nbox textarea,#fbText{border-radius:5px}
+#olList button,#pplList .pn,#rList button,#fList button,#lList button,#olList.sorting li.dragging{border-radius:5px}
+.panel button,.frow button,#bFocusOff,#ctxMenu button,#olList .grip{border-radius:4px}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -800,7 +812,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.69</div>
+      <div class="small aux">Version 1.70</div>
     </div>
   </div>
 </div>

@@ -566,7 +566,7 @@ html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 /* ===== 「原稿」「外見」「その他」のメニュー（Googleドキュメント風。Version 1.64） =====
    押したボタンの下に開く。行の高さは32px（iPadは指で押しやすいよう40px）、文字は14px、角丸は10px */
 .tools>button[aria-expanded="true"]{background:var(--pillh)!important}
-.mm{position:fixed;z-index:55;width:max-content;min-width:276px;max-width:min(420px,calc(100vw - 16px));overflow:auto;box-sizing:border-box;
+.mm{position:fixed;z-index:55;width:max-content;min-width:276px;max-width:calc(100vw - 16px);overflow:auto;box-sizing:border-box;
   background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:10px;
   box-shadow:0 6px 24px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);padding:6px 0;font-family:var(--f-ui);font-size:14px;
   display:flex;flex-direction:column}
@@ -582,7 +582,8 @@ html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 .mm .msep{flex:0 0 1px;height:1px;background:var(--edge);margin:6px 0}
 .mm .mcap{height:26px;flex:0 0 26px;display:flex;align-items:flex-end;padding:0 14px 4px 32px;box-sizing:border-box;color:var(--muted);font-size:12px}
 .mm .mcho{display:flex;align-items:center;height:32px;flex:0 0 32px;padding:0 10px 0 32px}
-.mm .mcho .mlb{flex:0 0 5.2em}
+.mm .mcho .mlb{flex:0 0 5.2em;width:5.2em;min-width:5.2em}   /* Safari でも名前の欄をメニューの幅の計算に入れる（Version 1.66） */
+.mm .mcho .mtb{flex:0 0 auto}
 .mm .mcho .mtb{display:flex}
 .mm .mcho button{height:32px;display:inline-flex;align-items:center;padding:0 10px;color:var(--muted);border-bottom:2px solid transparent;box-sizing:border-box;white-space:nowrap}
 .mm .mcho button:hover{color:var(--ink)}
@@ -793,7 +794,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.65</div>
+      <div class="small aux">Version 1.66</div>
     </div>
   </div>
 </div>
@@ -3254,6 +3255,10 @@ function placeMenu(){
   const top=Math.round(Math.max(r.bottom,t.bottom)+6);
   m.style.top=top+'px'; m.style.maxHeight=(innerHeight-top-12)+'px';
   m.style.left='0px';
+  /* Safari では行の中身の幅がメニューの幅に入らないことがあるため、中身を測って足りなければ広げる（Version 1.66） */
+  m.style.width='';
+  const need=Math.ceil(Math.max(0,...[...m.children].map(c=>c.scrollWidth)));
+  if(need>m.clientWidth) m.style.width=Math.min(need+12,innerWidth-16)+'px';   /* 枠の2pxと、行の右の余白10pxを足す */
   const w=m.offsetWidth;
   m.style.left=Math.round(Math.max(8,Math.min(r.left-4,innerWidth-w-8)))+'px';
 }

@@ -558,7 +558,9 @@ html.ipadapp #topInfo{font-size:12px}
 #syncMark[data-st="done"] .m-done,#syncMark[data-st="busy"] .m-busy,#syncMark[data-st="off"] .m-off,#syncMark[data-st="err"] .m-err{display:inline}
 #syncMark[data-st="err"]{color:var(--accent)}
 html:not(.ipadapp) #sSave{display:none}
-html.ipadapp #syncMark{display:none}
+html.ipadapp .bar>#syncMark{display:inline-flex;margin-left:auto;margin-right:-4px;flex:0 0 28px}
+html.ipadapp.focus .bar>#syncMark{display:none}
+html.ipadapp #sSave{display:none}
 html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 /* 幅の狭い画面：道具の帯が1行に収まるよう、題名の欄を少し狭める */
 @media (max-width:1240px){ html:not(.ipadapp) #title{flex-basis:15vw} .tools .sep{margin:0 3px} }
@@ -864,7 +866,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.72</div>
+      <div class="small aux">Version 1.74</div>
     </div>
   </div>
 </div>
@@ -1292,7 +1294,7 @@ function initFirebase(){
     fbApp=FB.initializeApp(CFG); auth=FB.getAuth(fbApp); fdb=FB.getFirestore(fbApp);
     mode='signedout'; if(navigator.onLine) setWait(true);
     FB.onAuthStateChanged(auth,u=>{
-      if(u){ uid=u.uid; userEmail=u.email||''; startSync(); }
+      if(u){ uid=u.uid; userEmail=u.email||''; startSync(); $('docsPanel').hidden=true; }   /* ログインのボックスを開いていたら閉じる（Version 1.73） */
       else { uid=null; userEmail=''; stopSync(); mode='signedout'; setWait(false); }
       refreshPanel();
     });
@@ -2202,10 +2204,12 @@ function copyText(text,then){
 const IPAD=navigator.maxTouchPoints>1;
 if(IPAD) document.documentElement.classList.add('ipad');
 /* iPadのホーム画面のアプリ：ツールバーの上の余白（押すと一番上に戻るため、ボタンは置けない場所）に、
-   枚数・字数・位置（左）、今いる場面（中央）、同期の状態（右）を表示する。Mac とブラウザのタブでは、これまでどおり右上に出す */
+   今いる場面（中央）と、枚数・字数・位置（右端）を表示する。同期の状態は、Mac と同じく、ボタンの行の右端の雲のアイコンで示す（Version 1.73）。
+   集中モードでは、同期の状態は出さない */
 try{ if(IPAD&&matchMedia('(display-mode: standalone)').matches){
   document.documentElement.classList.add('ipadapp');
-  const st=document.querySelector('.stats'); $('tiLeft').appendChild(st.firstElementChild); $('tiRight').appendChild($('sSave'));
+  const st=document.querySelector('.stats'); $('tiRight').appendChild(st.firstElementChild);
+  st.parentNode.insertBefore($('syncMark'),st.nextSibling);
 } }catch(e){}
 let lastVal=S, flushT=0, imeOn=false;
 const imeEl=$('ime');

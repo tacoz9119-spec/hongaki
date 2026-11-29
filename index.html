@@ -522,6 +522,9 @@ html.ipadapp #topInfo{font-size:12px}
   box-shadow:inset 0 -2px 0 transparent}
 .tools .seg button[aria-pressed="true"],.tabs button[aria-selected="true"],.pbtns[role="group"] button[aria-pressed="true"],.rmode button[aria-pressed="true"]{
   color:var(--ink)!important;background:transparent!important;border-color:transparent!important;font-weight:700;box-shadow:inset 0 -2px 0 currentColor}
+/* 左パネルの中のボタンは「#outline button{font:inherit}」で太さを親から引き継ぐため、タブの太字が効かなかった。左パネルの中だけ太さを指定し直す */
+#outline .tabs button,#outline .rmode button{font-weight:400}
+#outline .tabs button[aria-selected="true"],#outline .rmode button[aria-pressed="true"]{font-weight:700}
 /* 幅の決まっている左パネルのタブは、1行に収まるよう左右の余白を10pxに詰める */
 .tabs button{padding:0 10px!important}
 /* 枠のない文字のリンク（12px）：ルビの一覧の表示、校正の「直す」、版の比較の「この場所へ」 */
@@ -721,7 +724,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       </div>
     </div>
     <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-    <div class="small aux">Version 1.61</div>
+    <div class="small aux">Version 1.62</div>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>

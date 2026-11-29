@@ -550,16 +550,16 @@ html.ipadapp #topInfo{font-size:12px}
 #title{border-bottom-color:transparent}
 #title:hover{border-bottom-color:var(--edge)}
 #title:focus{border-bottom-color:var(--rule)}
-/* 同期の状態：題名のすぐ右に雲の記号で示す（同期済み・同期中・同期なし・エラー）。マウスを載せると文字で説明が出る。
+/* 同期の状態：右端の枚数・字数・位置の右に、雲の記号で示す（同期済み・同期中・同期なし・エラー）。マウスを載せると文字で説明が出る。
    右端には、枚数・字数・位置の1行だけを残す。iPadのホーム画面のアプリは、これまでどおり画面の最上部に文字で出す */
-#syncMark{position:absolute;top:50%;left:0;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;color:var(--muted);cursor:default}   /* 位置は、題名の文字の右端に合わせて JS で決める */
+#syncMark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:-6px;color:var(--muted);cursor:default}
 #syncMark svg{width:18px;height:18px}
 #syncMark .m{display:none}
 #syncMark[data-st="done"] .m-done,#syncMark[data-st="busy"] .m-busy,#syncMark[data-st="off"] .m-off,#syncMark[data-st="err"] .m-err{display:inline}
 #syncMark[data-st="err"]{color:var(--accent)}
 html:not(.ipadapp) #sSave{display:none}
 html.ipadapp #syncMark{display:none}
-.stats{justify-content:center}
+html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 /* 幅の狭い画面：道具の帯が1行に収まるよう、題名の欄を少し狭める */
 @media (max-width:1240px){ html:not(.ipadapp) #title{flex-basis:15vw} .tools .sep{margin:0 3px} }
 @media (max-width:1100px){ html:not(.ipadapp) #title{flex-basis:8vw;min-width:72px} .tools{padding:4px 4px} }
@@ -574,7 +574,6 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <script>try{ const t=localStorage.getItem('hongaki-theme'); if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme',t); if(localStorage.getItem('hongaki-font')==='gothic') document.documentElement.classList.add('gothic'); if(localStorage.getItem('hongaki-weight')==='regular') document.documentElement.classList.add('wregular'); if(localStorage.getItem('hongaki-weight')==='medium') document.documentElement.classList.add('wmedium'); if(localStorage.getItem('hongaki-focus')==='1') document.documentElement.classList.add('focus'); }catch(e){}</script>
 <header class="bar">
   <input id="title" type="text" placeholder="題名（未設定）" autocomplete="off" spellcheck="false" aria-label="題名">
-  <span id="syncMark" role="status" data-st="busy" aria-label="接続中…" title="接続中…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/><path class="m m-done" d="M9.5 14.2l1.8 1.8 3.4-3.6"/><path class="m m-busy" d="M9.3 14.6h.01M12 14.6h.01M14.7 14.6h.01" stroke-width="2.4"/><path class="m m-off" d="M3.5 3.5l17 17"/><path class="m m-err" d="M12 11.3v2.6M12 16.4h.01" stroke-width="2.2"/></svg></span>
   <div class="tools" id="tools">
     <div class="seg" role="group" aria-label="書式">
       <button type="button" data-type="hashira" aria-pressed="false">柱</button>
@@ -601,6 +600,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <div class="stats" aria-live="polite">
     <span>本文<b id="sPages">1</b>枚・<b id="sChars">0</b>字・<b id="sPos">1枚目 1行</b></span>
     <span id="sSave">接続中…</span>
+    <span id="syncMark" role="status" data-st="busy" aria-label="接続中…" title="接続中…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/><path class="m m-done" d="M9.5 14.2l1.8 1.8 3.4-3.6"/><path class="m m-busy" d="M9.3 14.6h.01M12 14.6h.01M14.7 14.6h.01" stroke-width="2.4"/><path class="m m-off" d="M3.5 3.5l17 17"/><path class="m m-err" d="M12 11.3v2.6M12 16.4h.01" stroke-width="2.2"/></svg></span>
   </div>
 </header>
 
@@ -724,7 +724,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       </div>
     </div>
     <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-    <div class="small aux">Version 1.62</div>
+    <div class="small aux">Version 1.63</div>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>
@@ -1017,7 +1017,7 @@ function setDoc(o){
   curId=o.id; title=o.t||''; doc=[...(o.d||'')]; types=(o.y||[]).slice();
   pids=(o.pids||[]).slice(); pidSeq=pids.reduce((m,x)=>Math.max(m,x),0);
   memos=Object.assign({},o.memos||{}); cover=!!o.cover; notes=Object.assign({},o.notes||{}); notesFor=null; castSyncFor=null; mergeActs();
-  caret=Math.max(0,Math.min(o.c|0,doc.length)); fixTypes(); titleIn.value=title; if(typeof placeSyncMark==='function') placeSyncMark();
+  caret=Math.max(0,Math.min(o.c|0,doc.length)); fixTypes(); titleIn.value=title;
   migrateCover(); migrateCastGap();
   undo=[]; redo=[]; lastKind=''; anchor=null; memoPid=undefined;
 }
@@ -1263,7 +1263,7 @@ function updateSave(){
   else if(waiting) s='端末に保存済み・同期待ち';
   else s='同期済み';
   el.textContent=s; el.dataset.s=k;
-  /* 題名の右の雲の記号（Mac・ブラウザで表示）：同期済み・同期中・同期なし・エラーの4通り。説明の文字は、マウスを載せると出る */
+  /* 右端の雲の記号（Mac・ブラウザで表示）：同期済み・同期中・同期なし・エラーの4通り。説明の文字は、マウスを載せると出る */
   const m=$('syncMark');
   if(m){ const st=k==='err'?'err':(s==='同期済み'?'done':/同期なし|未ログイン|オフライン/.test(s)?'off':'busy');
     m.dataset.st=st; m.title=s; m.setAttribute('aria-label',s); }
@@ -2417,18 +2417,6 @@ function toast(msg,ms){ const t=$('toast'); t.textContent=msg; t.hidden=false; c
 $('fbClose').addEventListener('click',()=>$('fallback').hidden=true);
 titleIn.addEventListener('input',()=>{ title=titleIn.value; markDirty(); saveCache(); renderCover(); });
 
-/* 同期の雲の記号を、題名の文字のすぐ右に置く（題名の欄の幅ではなく、入っている文字の幅に合わせる） */
-const titleMeasure=document.createElement('canvas').getContext('2d');
-function placeSyncMark(){
-  const m=$('syncMark'); if(!m||document.documentElement.classList.contains('ipadapp')) return;
-  const cs=getComputedStyle(titleIn), bar=titleIn.parentElement.getBoundingClientRect(), r=titleIn.getBoundingClientRect();
-  titleMeasure.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
-  const w=titleMeasure.measureText(titleIn.value||titleIn.placeholder).width;
-  m.style.left=Math.round(r.left-bar.left+Math.min(w,r.width)+4)+'px';
-}
-titleIn.addEventListener('input',placeSyncMark);
-window.addEventListener('resize',placeSyncMark);
-if(document.fonts&&document.fonts.ready) document.fonts.ready.then(placeSyncMark);
 
 /* ---------- 「その他」パネル ---------- */
 const fmtDate=t=>{ if(!t) return ''; const d=new Date(t); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };

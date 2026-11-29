@@ -589,7 +589,12 @@ html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 .mm .mcho button:hover{color:var(--ink)}
 .mm .mcho button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .mm .mcho button[aria-checked="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+/* 階層の2段目（Version 1.69） */
+.mm .marr{flex:0 0 auto;margin-left:20px;color:var(--muted)}
+.mm .mrow.open{background:var(--pill)}
+#subMenu{min-width:168px;z-index:56}
 html.ipad .mm{min-width:300px}
+html.ipad #subMenu{min-width:200px}
 html.ipad .mm .mrow,html.ipad .mm .mcho,html.ipad .mm .mcho button{height:40px;min-height:40px;flex-basis:40px}
 .delq{font-size:14px;line-height:1.6}
 </style>
@@ -795,7 +800,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.68</div>
+      <div class="small aux">Version 1.69</div>
     </div>
   </div>
 </div>
@@ -819,6 +824,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <div id="themeSel"><button type="button" data-theme="auto" aria-pressed="false">端末に合わせる</button><button type="button" data-theme="light" aria-pressed="false">ライト</button><button type="button" data-theme="dark" aria-pressed="false">ダーク</button></div>
 </div>
 <div id="topMenu" class="mm" role="menu" hidden></div>
+<div id="subMenu" class="mm" role="menu" hidden></div>
 <div class="scrim" id="histPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="histTitle">
     <div class="phead"><h2 id="histTitle">以前の版</h2><button id="hClose" type="button">閉じる</button></div>
@@ -3203,14 +3209,14 @@ const MENUS={
     ];
   },
   bLook:()=>[
-    {group:'sizeSel',label:'文字'},
-    {group:'fontSel',label:'書体'},
-    {group:'weightSel',label:'太さ'},
+    {sub:'sizeSel',label:'文字の大きさ'},
+    {sub:'fontSel',label:'書体'},
+    {sub:'weightSel',label:'太さ'},
     '-',
     {chk:'pPno',label:'ページ番号'},
     {chk:'pGrid',label:'マス目'},
     '-',
-    {group:'themeSel',label:'配色'}
+    {sub:'themeSel',label:'配色'}
   ],
   bDocs:()=>[
     {chk:'pHnum',label:'柱の番号'},
@@ -3228,6 +3234,7 @@ let menuFor=null, menuItems=[], menuWasEditing=false;
 function closeMenu(back){
   if(!menuFor) return;
   const b=$(menuFor); b.setAttribute('aria-expanded','false');
+  closeSub();
   menuFor=null; $('topMenu').hidden=true; $('topMenu').innerHTML='';
   if(back==='btn') b.focus({preventScroll:true});
   else if(back==='text'&&menuWasEditing) ta.focus({preventScroll:true});
@@ -3238,11 +3245,8 @@ function drawMenu(){
   m.innerHTML=menuItems.map((it,i)=>{
     if(it==='-') return '<div class="msep" role="separator"></div>';
     if(it.cap) return `<div class="mcap">${esc(it.cap)}</div>`;
-    if(it.group){
-      const bs=[...$(it.group).querySelectorAll('button')];
-      return `<div class="mcho" role="group" aria-label="${esc(it.label)}"><span class="mlb">${esc(it.label)}</span><span class="mtb">`+
-        bs.map((b,k)=>{ const on=b.getAttribute('aria-pressed')==='true'; return `<button type="button" role="menuitemradio" aria-checked="${on}" data-i="${i}" data-k="${k}">${esc(b.textContent)}</button>`; }).join('')+'</span></div>';
-    }
+    if(it.sub) return `<button type="button" class="mrow msub" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-i="${i}">`+
+      `<span class="mck"></span><span class="mlb">${esc(it.label)}</span><svg class="marr" viewBox="0 0 8 10" width="7" height="9" aria-hidden="true"><path d="M1 .5 7 5 1 9.5z" fill="currentColor"/></svg></button>`;
     let ck='', role='menuitem', dis=false;
     if(it.chk){ const c=$(it.chk); role='menuitemcheckbox'; ck=c.checked?'✓':''; dis=c.disabled; }
     else if(it.doc) ck=it.on?'✓':'';
@@ -3250,6 +3254,35 @@ function drawMenu(){
     return `<button type="button" class="mrow${it.danger?' danger':''}${it.doc?' mdoc':''}" role="${role}"${it.chk?` aria-checked="${!!ck}"`:''}${dis?' disabled':''} data-i="${i}">`+
       `<span class="mck">${ck}</span><span class="mlb">${esc(it.label)}</span>${it.hint?`<span class="mhint">${esc(it.hint)}</span>`:''}</button>`;
   }).join('');
+}
+/* 階層の2段目（「文字の大きさ」などを選ぶ小さなメニュー。Version 1.69）
+   Mac：マウスを載せると開く。iPad：押すと開く。選ぶと、メニュー全体を閉じる */
+let subFor=null, subT=0;
+function closeSub(){
+  clearTimeout(subT);
+  if(subFor==null) return;
+  const row=$('topMenu').querySelector(`.msub[data-i="${subFor}"]`);
+  if(row){ row.classList.remove('open'); row.setAttribute('aria-expanded','false'); }
+  subFor=null; $('subMenu').hidden=true; $('subMenu').innerHTML='';
+}
+function openSub(i,focus){
+  clearTimeout(subT);
+  if(subFor===i){ if(focus){ const f=$('subMenu').querySelector('button'); if(f) f.focus(); } return; }
+  closeSub();
+  const it=menuItems[i], row=$('topMenu').querySelector(`.msub[data-i="${i}"]`); if(!it||!row) return;
+  row.classList.add('open'); row.setAttribute('aria-expanded','true'); subFor=i;
+  const s=$('subMenu');
+  s.innerHTML=[...$(it.sub).querySelectorAll('button')].map((b,k)=>{ const on=b.getAttribute('aria-pressed')==='true';
+    return `<button type="button" class="mrow" role="menuitemradio" aria-checked="${on}" data-k="${k}"><span class="mck">${on?'✓':''}</span><span class="mlb">${esc(b.textContent)}</span></button>`; }).join('');
+  s.setAttribute('aria-label',it.label);
+  s.hidden=false; s.style.left='0px'; s.style.top='0px'; s.style.width='';
+  const need=Math.ceil(Math.max(0,...[...s.children].map(c=>c.scrollWidth)));
+  if(need>s.clientWidth) s.style.width=Math.min(need+12,innerWidth-16)+'px';
+  const m=$('topMenu').getBoundingClientRect(), r=row.getBoundingClientRect(), w=s.offsetWidth, h=s.offsetHeight;
+  let x=m.right-2; if(x+w>innerWidth-8) x=Math.max(8,m.left-w+2);
+  const y=Math.max(8,Math.min(r.top-7,innerHeight-h-8));
+  s.style.left=Math.round(x)+'px'; s.style.top=Math.round(y)+'px';
+  if(focus){ const f=s.querySelector('button'); if(f) f.focus(); }
 }
 function placeMenu(){
   const m=$('topMenu'), r=$(menuFor).getBoundingClientRect(), t=$('tools').getBoundingClientRect();
@@ -3280,22 +3313,42 @@ async function openMenu(id,byKey){
 $('topMenu').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const it=menuItems[+b.dataset.i]; if(!it) return;
-  if(it.group){ $(it.group).querySelectorAll('button')[+b.dataset.k].click(); drawMenu(); placeMenu(); const n=$('topMenu').querySelector(`[data-i="${b.dataset.i}"][data-k="${b.dataset.k}"]`); if(n&&e.detail===0) n.focus(); return; }
-  if(it.chk){ $(it.chk).click(); renderList(); drawMenu(); const n=$('topMenu').querySelector(`[data-i="${b.dataset.i}"]`); if(n&&e.detail===0) n.focus(); return; }
+  if(it.sub){ openSub(+b.dataset.i,e.detail===0); return; }
+  if(it.chk){ $(it.chk).click(); renderList(); closeSub(); drawMenu(); const n=$('topMenu').querySelector(`[data-i="${b.dataset.i}"]`); if(n&&e.detail===0) n.focus(); return; }
   closeMenu();
   if(it.act) $(it.act).click();
   else if(it.open) await it.open();
   else if(it.doc){ if(it.doc!==curId){ closeDP(); await openDoc(it.doc); } else if(menuWasEditing) ta.focus({preventScroll:true}); }
 });
 $('topMenu').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
+$('subMenu').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
+/* マウスを載せた行に合わせて、2段目を開いたり閉じたりする（少し待ってから。斜めに動かしたときに閉じないように） */
+$('topMenu').addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse') return;
+  const b=e.target.closest('button.mrow'); if(!b) return;
+  clearTimeout(subT);
+  if(b.classList.contains('msub')){ const i=+b.dataset.i; if(subFor!==i) subT=setTimeout(()=>openSub(i),subFor==null?60:180); }
+  else if(subFor!=null) subT=setTimeout(closeSub,220);
+});
+$('subMenu').addEventListener('pointerover',()=>clearTimeout(subT));
+$('subMenu').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||subFor==null) return;
+  const it=menuItems[subFor];
+  $(it.sub).querySelectorAll('button')[+b.dataset.k].click();
+  closeMenu('text');
+});
 document.addEventListener('pointerdown',e=>{
-  if(menuFor&&!e.target.closest('#topMenu')&&!e.target.closest('#'+menuFor)) closeMenu();
+  if(menuFor&&!e.target.closest('#topMenu')&&!e.target.closest('#subMenu')&&!e.target.closest('#'+menuFor)) closeMenu();
 },true);
 window.addEventListener('keydown',e=>{
   if(!menuFor) return;
-  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closeMenu('btn'); return; }
+  const inSub=!!document.activeElement.closest?.('#subMenu');
+  const backToRow=()=>{ const i=subFor; closeSub(); const r=$('topMenu').querySelector(`.msub[data-i="${i}"]`); if(r) r.focus(); };
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(inSub) backToRow(); else closeMenu('btn'); return; }
+  if(e.key==='ArrowLeft'&&inSub){ e.preventDefault(); e.stopPropagation(); backToRow(); return; }
+  if(e.key==='ArrowRight'&&!inSub){ const r=document.activeElement.closest?.('.msub'); if(r){ e.preventDefault(); e.stopPropagation(); openSub(+r.dataset.i,true); } return; }
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-    const bs=[...$('topMenu').querySelectorAll('button:not(:disabled)')]; if(!bs.length) return;
+    const bs=[...$(inSub?'subMenu':'topMenu').querySelectorAll('button:not(:disabled)')]; if(!bs.length) return;
     e.preventDefault(); e.stopPropagation();
     const k=bs.indexOf(document.activeElement);
     const n=k<0?(e.key==='ArrowDown'?0:bs.length-1):(k+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;

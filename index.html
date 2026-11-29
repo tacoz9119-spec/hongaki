@@ -542,7 +542,7 @@ html.ipadapp #topInfo{font-size:12px}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--pill:#232A2C;--pillh:#30393B} }
 :root[data-theme="dark"]{--pill:#232A2C;--pillh:#30393B}
 .bar{padding-block:7px}
-.tools{flex:0 1 auto;margin:0 auto 0 0;background:var(--pill);border-radius:6px;padding:4px 8px;height:40px;box-sizing:border-box;gap:2px}
+.tools{flex:0 1 auto;margin:0 auto 0 0;background:transparent;border-radius:6px;padding:4px 0;   /* 背景色なし。帯全体を1枚の面に見せる（Version 1.68） */ height:40px;box-sizing:border-box;gap:2px}
 .tools>button{border:0!important;background:transparent!important}
 .tools>button:not(:disabled):hover{background:var(--pillh)!important}
 .tools .sep{flex:0 0 1px;align-self:center;height:20px;margin:0 6px;background:var(--edge)}
@@ -562,7 +562,7 @@ html.ipadapp #syncMark{display:none}
 html:not(.ipadapp) .stats{flex-direction:row;align-items:center;gap:6px}
 /* 幅の狭い画面：道具の帯が1行に収まるよう、題名の欄を少し狭める */
 @media (max-width:1240px){ html:not(.ipadapp) #title{flex-basis:15vw} .tools .sep{margin:0 3px} }
-@media (max-width:1100px){ html:not(.ipadapp) #title{flex-basis:8vw;min-width:72px} .tools{padding:4px 4px} }
+@media (max-width:1100px){ html:not(.ipadapp) #title{flex-basis:8vw;min-width:72px} .tools{padding:4px 0} }
 /* ===== 「原稿」「外見」「その他」のメニュー（Googleドキュメント風。Version 1.64） =====
    押したボタンの下に開く。行の高さは32px（iPadは指で押しやすいよう40px）、文字は14px、角丸は10px */
 .tools>button[aria-expanded="true"]{background:var(--pillh)!important}
@@ -609,6 +609,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <button type="button" data-type="togaki" aria-pressed="false">ト書き</button>
       <button type="button" data-type="serifu" aria-pressed="false">セリフ</button>
     </div>
+    <span class="sep"></span>
     <button id="bRuby" type="button" disabled title="選んだ文字にルビを付ける">ルビ</button>
     <span class="sep"></span>
     <button id="bUndo" class="ico" type="button" disabled aria-label="元に戻す" title="元に戻す"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -794,7 +795,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.66</div>
+      <div class="small aux">Version 1.68</div>
     </div>
   </div>
 </div>

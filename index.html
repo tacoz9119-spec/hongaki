@@ -888,7 +888,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.78</div>
+      <div class="small aux">Version 1.79</div>
     </div>
   </div>
 </div>
@@ -3330,7 +3330,7 @@ function renderCast(force){
 }
 function castForm(t,edit){
   return `<div class="bform"><input type="text" value="${esc(t).replace(/"/g,'&quot;')}" placeholder="${edit?'':'名前（例：春野ひかり　高校二年）'}" aria-label="${edit?'人物を直す':'人物を追加'}" autocomplete="off" spellcheck="false">`+
-    `<div class="hint">${edit?'Enterで決定・Escでやめる':'Enterで追加・Escで終わる'}</div>`+
+    `<div class="hint">${edit?'Enterで決定・Escでやめる':'Enterで追加・Escでやめる'}</div>`+
     (edit?'<div class="cops"><button type="button" class="lnk" data-op="up">上へ</button><button type="button" class="lnk" data-op="down">下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
 }
 function castMove(i,d){
@@ -3362,7 +3362,7 @@ $('castList').addEventListener('keydown',e=>{
   const L=castLines();
   if(castEdit>=0){
     if(v){ L[castEdit]=v; castEdit=-1; setCast(L); } else castDel(castEdit);
-  } else if(v){ setCast([...L,v]); }   /* 続けて加えられるよう、欄は開いたまま */
+  } else if(v){ castAdding=false; setCast([...L,v]); }   /* 加えたら欄を閉じる。次の人物は、また「＋追加」から（Version 1.79） */
   else { castAdding=false; renderCast(true); }
 });
 $('castList').addEventListener('focusout',e=>{

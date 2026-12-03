@@ -95,7 +95,7 @@ html.fit{scroll-snap-type:y proximity;scroll-padding-top:calc(var(--barh,56px) +
 html.fit .page{scroll-snap-align:start}
 main{flex:1 1 auto;min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 40vh}
 .layout{display:flex;align-items:flex-start}
-#outline{flex:0 0 277px;width:277px;box-sizing:border-box;position:sticky;top:calc(var(--barh,56px) + env(safe-area-inset-top,0px));
+#outline{flex:0 0 245px;width:245px;box-sizing:border-box;position:sticky;top:calc(var(--barh,56px) + env(safe-area-inset-top,0px));
   height:calc(100vh - var(--barh,56px) - env(safe-area-inset-top,0px));overflow:hidden;background:var(--bar);border-right:1px solid var(--edge);
   padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:10px;padding-block:10px calc(17px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 /* 画面下端の見切れ対策：Safariのツールバー分を除いた、実際に見えている高さで計算する */
@@ -660,6 +660,12 @@ html.ipad .mm .mrow,html.ipad .mm .mcho,html.ipad .mm .mcho button{height:40px;m
 html[data-theme="dark"] #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)}
 @media (prefers-color-scheme:dark){ html:not([data-theme="light"]) #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)} }
 @media (max-width:719px){ #rubyPop .rbread{font-size:16px} }
+/* ===== 左パネルのタブ（Writer 1.12 と同じ。Version 1.77）=====
+   幅245px（左右の余白12pxを除いた220pxにタブを並べる）。タブの左右の余白は7px（シリーズの12pxに対する例外）。
+   余った幅はタブのあいだに均等に配り、両端のタブを内側の両端にそろえる。文字はプロポーショナルの字詰め */
+#outline{padding-left:12px;padding-right:12px}
+#outline .tabs{justify-content:space-between}
+#outline .tabs button{padding-left:7px!important;padding-right:7px!important;font-feature-settings:"palt"}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -705,7 +711,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="layout">
 <aside id="outline" aria-label="サイドパネル">
   <div class="tabs" role="tablist">
-    <button type="button" role="tab" data-tab="scenes" aria-selected="true">柱一覧</button>
+    <button type="button" role="tab" data-tab="scenes" aria-selected="true">柱</button>
     <button type="button" role="tab" data-tab="people" aria-selected="false">人物</button>
     <button type="button" role="tab" data-tab="notes" aria-selected="false">メモ</button>
     <button type="button" role="tab" data-tab="lint" aria-selected="false">校正</button>
@@ -721,7 +727,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <section class="tab" id="tabPeople" hidden>
     <div class="nbox" id="castBox"><label for="nt-cast">人物一覧<span id="castLink" class="clink" hidden>登場人物表と連動</span></label><textarea id="nt-cast" data-key="cast" rows="8"></textarea></div>
     <div class="tabhead ttl"><span class="lbl">セリフのある人物</span><span id="pplCount"></span></div>
-    <p class="small" id="pplHelp">「#」の数字は、柱一覧の場面の番号です。押すと、その場面で最初に話すセリフに移動します。</p>
+    <p class="small" id="pplHelp">「#」の数字は、「柱」タブの場面の番号です。押すと、その場面で最初に話すセリフに移動します。</p>
     <ul id="pplList"></ul>
     <p class="small" id="pplEmpty" hidden>セリフ（「名前「…」」の形の段落）がまだありません。</p>
   </section>
@@ -841,7 +847,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     </div>
     <div class="pgroup">
       <h3>柱の番号・表紙・登場人物表・あらすじ</h3>
-      <div class="small">柱の番号は、柱一覧と同じ番号を柱の上に付けます。画面とPDFの両方に出ます。</div>
+      <div class="small">柱の番号は、「柱」タブの一覧と同じ番号を柱の上に付けます。画面とPDFの両方に出ます。</div>
       <div class="small">表紙は、題名をページ中央に縦書きで置きます。「表紙の右端の行を朱書」を選ぶと、表紙のいちばん右の行が赤文字になります。</div>
       <div class="small">表紙・登場人物表・あらすじの順に本文の前に置き、それぞれ新しいページから始めます。ページ番号は付けず、本文の枚数にも数えません。登場人物表は、人物パネルの「人物一覧」と連動します。あらすじを外すと、その内容も消えます（「元に戻す」で復元できます）。</div>
       <div class="small">これらの設定は、原稿ごとに記憶されます。</div>
@@ -857,7 +863,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.76</div>
+      <div class="small aux">Version 1.77</div>
     </div>
   </div>
 </div>

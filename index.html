@@ -698,6 +698,13 @@ html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 /* ===== 人物パネル・検索パネルの区切り線の間隔（Version 1.83）：線の上8px、線の下4px（パネルの部品どうしの間隔6pxを差し引いた値） ===== */
 #castBox{padding-bottom:8px;margin-bottom:-2px}
 #tabFind .fbox.rtools{margin-top:2px;padding-top:4px}
+/* ===== 人物パネルの見出しと一覧の間隔（Version 1.84：Writer 1.21 と同じ）=====
+   見出しの行（高さ32px）のすぐ下から一覧を始める。入力欄とまわりの行のあいだは6px残す */
+.csec{gap:0}
+#tabPeople>.csec:not(#castBox){margin-bottom:-6px}   /* 「セリフのある人物」：パネルの部品どうしの間隔6pxを打ち消す */
+.clist .bform{margin:6px 0}
+.clist .bform:first-child{margin-top:0}
+.clist .bform:last-child{margin-bottom:0}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -878,7 +885,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th>書き出し</th><td>「原稿」メニューの「テキストで書き出す」「PDFで書き出す」「本文をコピー」。PDFはA4横・1ページ400字。テキストではルビを「親文字（よみ）」の形にする</td></tr>
     </table>
     <div class="hfoot">原稿はこの端末の中に保存します。「その他」の「ログイン…」でログインすると、ほかの端末と同期します。</div>
-    <div class="hver">Hongaki Version 1.83</div>
+    <div class="hver">Hongaki Version 1.84</div>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->

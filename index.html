@@ -888,7 +888,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <h3>書体とバージョン</h3>
       <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.79</div>
+      <div class="small aux">Version 1.80</div>
     </div>
   </div>
 </div>
@@ -3357,19 +3357,43 @@ $('castList').addEventListener('keydown',e=>{
   const f=e.target.closest('.bform input'); if(!f||e.isComposing||e.keyCode===229) return;
   if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); castEdit=-1; castAdding=false; renderCast(true); return; }
   if(e.key!=='Enter') return;
-  e.preventDefault();
-  const v=f.value.replace(/\s+$/,'').replace(/^\s+/,'');
-  const L=castLines();
-  if(castEdit>=0){
-    if(v){ L[castEdit]=v; castEdit=-1; setCast(L); } else castDel(castEdit);
-  } else if(v){ castAdding=false; setCast([...L,v]); }   /* 加えたら欄を閉じる。次の人物は、また「＋追加」から（Version 1.79） */
-  else { castAdding=false; renderCast(true); }
+  e.preventDefault(); castCommit();
 });
+/* 入力欄の内容を決める（Enter・ほかの場所を押したとき・Tabで離れたとき。Escのときだけ直す前に戻す。Version 1.80）
+   加えたら欄を閉じる。次の人物は、また「＋追加」から。直している行を空にすると、その人物を消す。
+   戻り値：消した行の番号（消していなければ -1） */
+function castCommit(){
+  const f=$('castList').querySelector('.bform input');
+  if(!f||!(castEdit>=0||castAdding)) return -1;
+  const v=f.value.replace(/\s+$/,'').replace(/^\s+/,''), L=castLines();
+  if(castEdit>=0){
+    const i=castEdit;
+    if(!v){ castDel(i); return i; }
+    castEdit=-1;
+    if(L[i]!==v){ L[i]=v; setCast(L); } else renderCast(true);
+    return -1;
+  }
+  castAdding=false;
+  if(v) setCast([...L,v]); else renderCast(true);
+  return -1;
+}
+let castSkipClick=false;
+/* 入力欄の外を押したら、まず内容を決める。一覧のほかの行を押したときは、決めてから、その行を直す欄にする */
+document.addEventListener('pointerdown',e=>{
+  castSkipClick=false;
+  if(!(castEdit>=0||castAdding)) return;
+  const t=e.target; if(t.closest&&t.closest('#castList .bform')) return;
+  const row=e.button===0&&t.closest?t.closest('#castList .crow'):null;
+  if(!row){ castCommit(); return; }
+  e.preventDefault();
+  let j=+row.dataset.i; const d=castCommit(); if(d>=0&&d<j) j--;
+  castAdding=false; castEdit=j; castSkipClick=true; renderCast(true);
+},true);
+/* 行を押したときは、押した時点で直す欄に切り替えてある。続いて届くクリックは、位置がずれて別の部品（「削除」など）に当たることがあるので捨てる */
+document.addEventListener('click',e=>{ if(castSkipClick){ castSkipClick=false; e.preventDefault(); e.stopPropagation(); } },true);
 $('castList').addEventListener('focusout',e=>{
-  const f=e.target.closest('.bform input'); if(!f) return;
-  setTimeout(()=>{ if($('castList').contains(document.activeElement)) return;
-    if(castAdding&&!f.value.trim()){ castAdding=false; renderCast(true); }
-    else if(castEdit>=0&&f.value===castLines()[castEdit]){ castEdit=-1; renderCast(true); } },150);
+  if(!e.target.closest('.bform input')) return;
+  const to=e.relatedTarget; if(to&&!$('castList').contains(to)) castCommit();   /* Tabなどでほかの部品に移ったとき */
 });
 /* 右クリックのメニュー（直す・上へ・下へ・削除） */
 let castPopFor=null;

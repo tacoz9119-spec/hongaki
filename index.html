@@ -687,6 +687,15 @@ html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 #castBox{margin-bottom:12px;padding-bottom:16px;border-bottom:1px solid var(--edge)}
 #castPop{min-width:140px}
 @media (max-width:719px){ .clist .bform input{font-size:16px} }
+/* ===== ヘルプ（Version 1.81：Writer と同じ形）===== */
+#helpPanel .panel{width:min(720px,calc(100vw - 32px));max-width:none}
+#helpPanel .htbl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6;font-feature-settings:"palt"}
+#helpPanel .htbl th,#helpPanel .htbl td{text-align:left;vertical-align:top;padding:8px 0;border-bottom:1px solid var(--edge)}
+#helpPanel .htbl th{width:1px;padding-right:20px;font-weight:400;color:var(--muted);white-space:nowrap}
+#helpPanel .htbl td{color:var(--ink)}
+#helpPanel .hfoot{font-size:12px;line-height:1.6;color:var(--muted);margin-top:14px}
+#helpPanel .hfoot+.hfoot{margin-top:2px}
+#helpPanel .hver{font-size:12px;color:var(--muted);margin-top:14px}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -847,49 +856,28 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="scrim" id="helpPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="helpTitle">
     <div class="phead"><h2 id="helpTitle">ヘルプ</h2><button id="hpClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
-    <div class="pgroup">
-      <h3>原稿の保存</h3>
-      <div class="small" id="saveNote">原稿はこの端末の中に保存され、ログインしていれば同期用のサーバー（Firebase）にも送られます。「テキストを読み込む」で読み込んだテキストは、新しい原稿として追加されます。</div>
-    </div>
-    <div class="pgroup">
-      <h3>同期とバックアップ</h3>
-      <div class="small">「その他」の「ログイン…」からログインすると、ほかの端末と同期します。ログイン中は、「その他」に「今すぐ同期」と「ログアウト」が出ます。</div>
-      <div class="small">「原稿」の「バックアップを保存」は、メモや表紙の設定も含めて、すべての原稿を1つのファイル（.json）に保存します。「バックアップから読み込む…」で読み込むと、原稿が追加されます（同じ内容の原稿は追加しません）。</div>
-    </div>
-    <div class="pgroup">
-      <h3>以前の版</h3>
-      <div class="small">この端末の中に、原稿を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）に自動で残します。残すのは直近の5件と、それより前は30日分を1日1件です。</div>
-      <div class="small">「原稿」の「以前の版…」で版を選び、「この版に戻す」を押すと、原稿がその版の内容に置き換わります。戻す前の状態も版として残るので、元に戻したくなったときは、その版を選び直してください。</div>
-    </div>
-    <div class="pgroup">
-      <h3>ルビ</h3>
-      <div class="small">文字を選んで上部の「ルビ」を押すと、選んだ文字の横に読みの入力枠が出ます。読みを入れてEnterで付け、Escでやめます。</div>
-      <div class="small">原稿には「｜親文字《よみ》」の形で入ります。この形を直接入力しても、ルビになります。付けたルビは、原稿用紙の読みの部分を押すと、同じ枠で直したり外したりできます。</div>
-    </div>
-    <div class="pgroup">
-      <h3>書き出し</h3>
-      <div class="small" id="exportNote">PDFはA4横・1ページ400字で、柱・ト書き・セリフの字下げを保ち、罫線なしで出力します。テキストでは、ルビを「親文字（よみ）」の形にします。メモと表紙の設定はテキストには書き出されません。</div>
-    </div>
-    <div class="pgroup">
-      <h3>柱の番号・表紙・登場人物表・あらすじ</h3>
-      <div class="small">柱の番号は、「柱」タブの一覧と同じ番号を柱の上に付けます。画面とPDFの両方に出ます。</div>
-      <div class="small">表紙は、題名をページ中央に縦書きで置きます。「表紙の右端の行を朱書」を選ぶと、表紙のいちばん右の行が赤文字になります。</div>
-      <div class="small">表紙・登場人物表・あらすじの順に本文の前に置き、それぞれ新しいページから始めます。ページ番号は付けず、本文の枚数にも数えません。登場人物表は、人物パネルの「人物一覧」と連動します。あらすじを外すと、その内容も消えます（「元に戻す」で復元できます）。</div>
-      <div class="small">これらの設定は、原稿ごとに記憶されます。</div>
-    </div>
-    <div class="pgroup">
-      <h3>外見</h3>
-      <div class="small">文字の大きさは、マスの中の文字の大きさを変えます。PDFの文字の大きさは変わりません。</div>
-      <div class="small">書体と太さは、原稿用紙の文字を切り替えます。PDFも、ここで選んだ書体と太さで出力します。</div>
-      <div class="small">ページ番号は、画面とPDFの両方に出ます。マス目は画面だけに出し、PDFには出力しません。</div>
-      <div class="small">配色は、画面の色だけを切り替えます。PDFの色は変わりません。</div>
-      <div class="small">外見の設定は、この端末に記憶されます。</div>
-    </div>
-    <div class="pgroup">
-      <h3>書体とバージョン</h3>
-      <div class="small aux">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-      <div class="small aux">Version 1.80</div>
-    </div>
+    <table class="htbl">
+      <tr><th>柱・ト書き・セリフ</th><td>帯の「柱」「ト書き」「セリフ」か⌘1・⌘2・⌘3。カーソルのある行の種類が変わる</td></tr>
+      <tr><th>ルビ</th><td>文字を選んで帯の「ルビ」。原稿には「｜親文字《よみ》」の形で入る。この形を直接入力してもよい。付けたルビは、読みを押すと直す・外すができる</td></tr>
+      <tr><th>元に戻す</th><td>⌘Z（やり直しは⇧⌘Z）</td></tr>
+      <tr><th>ページの移動</th><td>帯の矢印。1ページずつ、または10ページずつ進む・戻る</td></tr>
+      <tr><th>柱の一覧</th><td>左パネルの「柱」タブ。柱を押すとその場面に移る。つまみをドラッグすると、場面ごと並べ替える</td></tr>
+      <tr><th>人物</th><td>「人物」タブ。「人物一覧」は「＋追加」で1人ずつ加え、押して直す。「セリフのある人物」の「#」を押すと、その場面のセリフに移る</td></tr>
+      <tr><th>メモ</th><td>「メモ」タブ。原稿ごとに1つ。テキストには書き出されない</td></tr>
+      <tr><th>校正</th><td>「校正」タブ。閉じていないカッコ・句読点の重複・半角の空白などを指摘し、本文にも印を付ける</td></tr>
+      <tr><th>検索</th><td>左パネルの「検索」タブか⌘F。Enterで次、⇧Enterで前へ。置き換える語を入れて「置換」「すべて置換」</td></tr>
+      <tr><th>柱の番号</th><td>「その他」メニュー。「柱」タブと同じ番号を柱の上に付ける。画面とPDFの両方に出る</td></tr>
+      <tr><th>表紙・登場人物表・<br>あらすじ</th><td>「その他」メニュー。この順に、本文の前にそれぞれ新しいページで置く。ページ番号は付けず、枚数にも数えない。登場人物表は「人物一覧」と連動する</td></tr>
+      <tr><th>表紙の朱書</th><td>「その他」の「表紙の右端の行を朱書」。表紙のいちばん右の行を赤文字にする</td></tr>
+      <tr><th>外見</th><td>「外見」メニュー。文字の大きさ・マス目・配色は画面だけ。書体と太さはPDFにも反映する。ページ番号は画面とPDFの両方に出る</td></tr>
+      <tr><th>以前の版</th><td>「原稿」メニューの「以前の版…」。この端末に自動で残した版に戻せる（直近の5件と、30日分を1日1件）</td></tr>
+      <tr><th>バックアップ</th><td>「原稿」メニューの「バックアップを保存」「バックアップから読み込む…」。すべての原稿を1つのファイル（.json）にまとめる</td></tr>
+      <tr><th>集中モード</th><td>帯の右の四隅のアイコン。原稿だけを表示する。右上のアイコンかEscで終える</td></tr>
+      <tr><th>書き出し</th><td>「原稿」メニューの「テキストで書き出す」「PDFで書き出す」「本文をコピー」。PDFはA4横・1ページ400字。テキストではルビを「親文字（よみ）」の形にする</td></tr>
+    </table>
+    <div class="hfoot">原稿はこの端末の中に保存します。「その他」の「ログイン…」でログインすると、ほかの端末と同期します。</div>
+    <div class="hfoot">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
+    <div class="hver">Hongaki Version 1.81</div>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->

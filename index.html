@@ -689,13 +689,12 @@ html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 @media (max-width:719px){ .clist .bform input{font-size:16px} }
 /* ===== ヘルプ（Version 1.81：Writer と同じ形）===== */
 #helpPanel .panel{width:min(720px,calc(100vw - 32px));max-width:none}
-#helpPanel .htbl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6;font-feature-settings:"palt"}
-#helpPanel .htbl th,#helpPanel .htbl td{text-align:left;vertical-align:top;padding:8px 0;border-bottom:1px solid var(--edge)}
-#helpPanel .htbl th{width:1px;padding-right:20px;font-weight:400;color:var(--muted);white-space:nowrap}
+/* 文字の大きさと行間は Writer 1.18 と同じ（表は13px・行間1.5・上下の余白4px、下の注記は12px・行間1.7。Version 1.82） */
+#helpPanel .htbl{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5;font-feature-settings:"palt"}
+#helpPanel .htbl th,#helpPanel .htbl td{text-align:left;vertical-align:top;padding:4px 0;border-bottom:1px solid var(--edge)}
+#helpPanel .htbl th{width:9em;font-weight:400;color:var(--muted)}
 #helpPanel .htbl td{color:var(--ink)}
-#helpPanel .hfoot{font-size:12px;line-height:1.6;color:var(--muted);margin-top:14px}
-#helpPanel .hfoot+.hfoot{margin-top:2px}
-#helpPanel .hver{font-size:12px;color:var(--muted);margin-top:14px}
+#helpPanel .hfoot,#helpPanel .hver{font-size:12px;line-height:1.7;color:var(--muted);margin-top:-4px}   /* ボックスの間隔16pxと合わせて12px */
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -876,8 +875,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th>書き出し</th><td>「原稿」メニューの「テキストで書き出す」「PDFで書き出す」「本文をコピー」。PDFはA4横・1ページ400字。テキストではルビを「親文字（よみ）」の形にする</td></tr>
     </table>
     <div class="hfoot">原稿はこの端末の中に保存します。「その他」の「ログイン…」でログインすると、ほかの端末と同期します。</div>
-    <div class="hfoot">画面とPDFの書体：Noto Serif JP・Noto Sans JP（SIL Open Font License 1.1）</div>
-    <div class="hver">Hongaki Version 1.81</div>
+    <div class="hver">Hongaki Version 1.82</div>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->

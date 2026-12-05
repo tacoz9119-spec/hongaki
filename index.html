@@ -707,6 +707,9 @@ html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 .clist .bform:last-child{margin-bottom:0}
 /* ===== 人物一覧の行の高さ（Version 1.85）：Mac・iPad とも22px ===== */
 #outline .clist .crow,html.ipad #outline .clist .crow{min-height:22px;padding:1px 4px;line-height:20px}
+/* 「その他」メニューのいちばん下のバージョン（Version 1.86） */
+.mm .mver{height:26px;flex:0 0 26px;display:flex;align-items:center;padding:0 14px 0 32px;box-sizing:border-box;color:var(--muted);font-size:12px;cursor:default}
+html.ipad .mm .mver{height:32px;flex-basis:32px}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -885,13 +888,13 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th>バックアップ</th><td>「原稿」メニューの「バックアップを保存」「バックアップから読み込む…」。すべての原稿を1つのファイル（.json）にまとめる</td></tr>
       <tr><th>集中モード</th><td>帯の右の四隅のアイコン。原稿だけを表示する。右上のアイコンかEscで終える</td></tr>
       <tr><th>書き出し</th><td>「原稿」メニューの「テキストで書き出す」「PDFで書き出す」「本文をコピー」。PDFはA4横・1ページ400字。テキストではルビを「親文字（よみ）」の形にする</td></tr>
+      <tr><th>保存</th><td>原稿はこの端末の中に保存。ログインすると、ほかの端末と同期する</td></tr>
     </table>
-    <div class="hfoot">原稿はこの端末の中に保存します。「その他」の「ログイン…」でログインすると、ほかの端末と同期します。</div>
-    <div class="hver">Hongaki Version 1.85</div>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
+  <span id="appVer">Hongaki Version 1.86</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -3461,7 +3464,8 @@ const MENUS={
     {chk:'pSyn',label:'あらすじ'},
     '-',
     ...syncRows(),
-    {open:()=>{ ta.blur(); renderList(); $('helpPanel').hidden=false; },label:'ヘルプ…'}
+    {open:()=>{ ta.blur(); renderList(); $('helpPanel').hidden=false; },label:'ヘルプ…'},
+    ...($('appVer')?['-',{ver:$('appVer').textContent}]:[])   /* いちばん下にバージョン（押せない。Version 1.86） */
   ]
 };
 let menuFor=null, menuItems=[], menuWasEditing=false;
@@ -3479,6 +3483,7 @@ function drawMenu(){
   m.innerHTML=menuItems.map((it,i)=>{
     if(it==='-') return '<div class="msep" role="separator"></div>';
     if(it.cap) return `<div class="mcap">${esc(it.cap)}</div>`;
+    if(it.ver) return `<div class="mver">${esc(it.ver)}</div>`;
     if(it.sub) return `<button type="button" class="mrow msub" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-i="${i}">`+
       `<span class="mck"></span><span class="mlb">${esc(it.label)}</span><svg class="marr" viewBox="0 0 8 10" width="7" height="9" aria-hidden="true"><path d="M1 .5 7 5 1 9.5z" fill="currentColor"/></svg></button>`;
     let ck='', role='menuitem', dis=false;

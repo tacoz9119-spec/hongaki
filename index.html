@@ -807,6 +807,15 @@ html.focus .page+.page::before{display:none}
 #pplList .pn:hover{background:var(--pill)}
 #tabNotes{display:flex;flex-direction:column}
 #tabNotes[hidden]{display:none}
+
+/* ===== Version 1.90：検索の結果とルビの一覧を、それぞれ開く・隠す（片方を開いても、もう片方は隠れない） ===== */
+#tabFind .xsec{display:flex;flex-direction:column;gap:6px}
+#tabFind .xsec .chead button.xtg{border:0!important;background:transparent!important;color:var(--accent)!important;font-size:13px!important;font-weight:400;padding:0 2px;min-height:28px;width:auto;border-radius:0}
+#tabFind .xline{flex:0 0 auto;height:1px;background:var(--edge);margin:2px 0}
+#tabFind #rMode{align-self:flex-start}
+#tabFind #rMode[hidden]{display:none}
+/* 本文：ルビの一覧を開いている間は、ルビの文字の右に朱の線を引く（検索語の黄色の塗りと見分けられるように） */
+#sheets.rubyhl .ruby{box-shadow:inset -2px 0 0 var(--accent)}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -895,21 +904,19 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><input id="fR" type="text" placeholder="置き換える語" autocomplete="off" spellcheck="false" aria-label="置き換える語"></label>
       <div class="fmeta"><span id="fCount"></span><span class="fb"><button id="fRep" type="button">置き換え</button><button id="fAll" type="button">すべて置き換え</button></span></div>
     </div>
-    <ol id="fList"></ol>
-    <div class="fbox rtools">
-      <div class="frow rrow">
-        <button id="rToggle" type="button" aria-pressed="false">ルビの一覧を表示</button>
-        <span class="pbtns rmode" id="rMode" role="group" aria-label="並べ方" hidden>
-          <button type="button" data-rm="order" aria-pressed="true">原稿の順</button>
-          <button type="button" data-rm="base" aria-pressed="false">親文字ごと</button>
-        </span>
-      </div>
-      <p class="small" id="rNone" hidden>ルビを付けた箇所はありません</p>
+    <div class="csec xsec" id="fSec">
+      <div class="chead"><b>検索の結果</b><button type="button" class="xtg" id="fShow" aria-expanded="true">隠す</button></div>
+      <ol id="fList"></ol>
     </div>
-    <div id="rBox" hidden>
-      <div class="tabhead"><span id="rCount"></span></div>
-      <ol id="rList"></ol>
-      <p class="small" id="rEmpty" hidden>ルビを付けた箇所はありません。</p>
+    <div class="xline" role="separator"></div>
+    <div class="csec xsec" id="rSec">
+      <div class="chead"><b>ルビの一覧<small id="rCount"></small></b><button type="button" class="xtg" id="rToggle" aria-expanded="false">表示</button></div>
+      <span class="pbtns rmode" id="rMode" role="group" aria-label="並べ方" hidden>
+        <button type="button" data-rm="order" aria-pressed="true">原稿の順</button>
+        <button type="button" data-rm="base" aria-pressed="false">親文字ごと</button>
+      </span>
+      <p class="small" id="rNone" hidden>ルビを付けた箇所はありません</p>
+      <div id="rBox" hidden><ol id="rList"></ol></div>
     </div>
   </section>
 </aside>
@@ -988,7 +995,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th>メモ</th><td>「メモ」タブ。「＋追加」で1件ずつ書き込む。原稿ごとに残し、テキストには書き出されない</td></tr>
       <tr><th>校正</th><td>「校正」タブ。句読点・カギ括弧の重複、閉じていないカッコ、半角の空白（英数字のあいだは除く）、柱・ト書き・セリフの書式の誤りを知らせ、本文の字の右に波線を引く</td></tr>
       <tr><th>検索</th><td>左パネルの「検索」タブか⌘F。Enterで次、⇧Enterで前へ、Escで原稿に戻る。置き換える語を入れて「置き換え」「すべて置き換え」</td></tr>
-      <tr><th>ルビの一覧</th><td>「検索」タブの「ルビの一覧を表示」。ルビを付けた箇所を一覧にする。「親文字ごと」では同じ親文字のルビをまとめ、読みが違うものを知らせる</td></tr>
+      <tr><th>ルビの一覧</th><td>「検索」タブの「ルビの一覧」の「表示」。ルビを付けた箇所を一覧にし、本文ではルビの右に線を引く。「親文字ごと」では同じ親文字のルビをまとめ、読みが違うものを知らせる。「検索の結果」と別に開く・隠すができる</td></tr>
       <tr><th>柱の番号</th><td>「その他」メニュー。「柱」タブと同じ番号を柱の上に付ける。画面とPDFの両方に出る</td></tr>
       <tr><th>表紙・登場人物表・<br>あらすじ</th><td>「その他」メニュー。この順に、本文の前にそれぞれ新しいページで置く。ページ番号は付けず、枚数にも数えない。登場人物表は「人物一覧」と連動する</td></tr>
       <tr><th>表紙の朱書</th><td>「その他」の「表紙の右端の行を朱書」。表紙のいちばん右の行を赤文字にする</td></tr>
@@ -1003,7 +1010,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.89</span>
+  <span id="appVer">Hongaki Version 1.90</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1884,7 +1891,7 @@ function updatePanels(){
   if(tab==='people') updatePeople(items);
   if(notesFor!==curId){ notesFor=curId; document.querySelectorAll('.nbox textarea').forEach(el=>{ el.value=notes[el.dataset.key]||''; }); castEdit=-1; castAdding=false; memoEdit=-1; memoAdding=false; }
   renderCast();
-  if(tab==='find'){ renderFindList(); if(rubyMode) renderRubyList(); $('rNone').hidden=!(rubyMode&&!rubyRuns(doc).length); }   /* ルビがひとつもないときは、「ルビの一覧を表示」の下に知らせる */
+  if(tab==='find'){ renderFindList(); if(rubyMode) renderRubyList(); const rn=rubyRuns(doc).length; $('rCount').textContent=rn?rn+'か所':''; $('rNone').hidden=!(rubyMode&&!rn); }   /* ルビがひとつもないときは、「ルビの一覧」の見出しの下に知らせる */
   renderMemo();
   if(tab==='lint') renderLintList();
 }
@@ -1961,8 +1968,8 @@ function curHit(){
   return hits.indexOf(r[0]);
 }
 function drawHits(){
-  if(tab==='find'&&rubyMode&&L&&G){ hitsLayer.innerHTML=spanBoxes(rubyRuns(doc).slice(0,2000).map(g=>[g.bs,g.be])); return; }
-  if(tab!=='find'||!hits.length||!L||!G){ hitsLayer.innerHTML=''; return; }
+  sheets.classList.toggle('rubyhl',tab==='find'&&rubyMode);   /* ルビは、ルビの文字の右の線で示す（Version 1.90） */
+  if(tab!=='find'||!findOpen||!hits.length||!L||!G){ hitsLayer.innerHTML=''; return; }
   hitsLayer.innerHTML=spanBoxes(hits.slice(0,2000).map(h=>[h,h+fqLen]));
 }
 /* ルビの一覧：原稿の順／親文字ごと */
@@ -1977,7 +1984,6 @@ function renderRubyList(){
   const after=b=>{ let t=rubyParen(txt(b,Math.min(doc.length,b+40))); const k=t.indexOf('《'); if(k>=0&&t.indexOf('》',k)<0) t=t.slice(0,k); t=t.replace(/[｜《》]/g,''); return esc(t.slice(0,8).replace(/\n/g,'／')); };
   const item=g=>`<li><button type="button" data-i="${g.s}"><span class="m">${posLabel(colOf(g.bs))}</span><span class="r">${esc(txt(g.bs,g.be))}<small>（${esc(txt(g.rs,g.re))}）</small></span><span class="s">${before(g.s)}<mark>${esc(txt(g.bs,g.be))}</mark>${after(g.e)}</span></button></li>`;
   $('rCount').textContent=gs.length?gs.length+'か所':'';
-  $('rEmpty').hidden=gs.length>0;
   if(rubyOrder==='order'){ $('rList').innerHTML=gs.slice(0,500).map(item).join(''); return; }
   const by=new Map();
   for(const g of gs){ const k=txt(g.bs,g.be); if(!by.has(k)) by.set(k,[]); by.get(k).push(g); }
@@ -1991,13 +1997,16 @@ function renderRubyList(){
 }
 function setRubyMode(on){
   rubyMode=on; rSig='';
-  $('rToggle').setAttribute('aria-pressed',String(on)); $('rMode').hidden=!on; $('rToggle').textContent=on?'ルビの一覧を閉じる':'ルビの一覧を表示';
+  $('rToggle').setAttribute('aria-expanded',String(on)); $('rMode').hidden=!on; $('rToggle').textContent=on?'隠す':'表示';
   $('rNone').hidden=!(on&&!rubyRuns(doc).length);
-  $('rBox').hidden=!on; $('fList').hidden=on;
+  $('rBox').hidden=!on;
   if(on) renderRubyList();
   drawHits();
 }
 $('rToggle').addEventListener('click',()=>setRubyMode(!rubyMode));
+/* 検索の結果：開く・隠す（隠している間は、本文の検索語も色付けしない） */
+var findOpen=true;
+$('fShow').addEventListener('click',()=>{ findOpen=!findOpen; $('fList').hidden=!findOpen; $('fShow').textContent=findOpen?'隠す':'表示'; $('fShow').setAttribute('aria-expanded',String(findOpen)); drawHits(); });
 $('rMode').addEventListener('click',e=>{
   const b=e.target.closest('button[data-rm]'); if(!b) return;
   rubyOrder=b.dataset.rm; rSig='';

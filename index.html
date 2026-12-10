@@ -723,6 +723,89 @@ html.ipad #ctxMenu button{height:40px;min-height:40px}
 #castPop{width:140px;min-width:0;box-sizing:border-box}
 #castDelPanel .panel{width:min(360px,calc(100vw - 32px))}
 #castDelPanel .delq{margin-bottom:4px}
+
+.plist{display:flex;flex-direction:column;gap:6px}
+#outline .plist .pcard{display:block;width:100%;text-align:left;border:1px solid var(--edge);border-radius:5px;background:var(--paper);padding:8px 10px;
+  font-size:13px;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;min-height:0;cursor:pointer}
+#outline .plist .pcard:hover{border-color:var(--rule,var(--muted))}
+.plist .bform{background:var(--desk);border-radius:5px;padding:8px 10px 6px;display:flex;flex-direction:column;gap:4px}
+.plist .bform textarea{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;font:inherit;font-size:14px;line-height:1.5;color:var(--ink);resize:none;outline:none;padding:0 0 4px;overflow:hidden;min-height:0}
+.plist .bform textarea:focus{border-bottom-color:var(--accent)}
+.plist .bform .hint{font-size:12px;color:var(--muted)}
+.plist .cops{display:flex;gap:16px}
+#outline .plist .cops button.lnk{border:0;background:transparent;padding:0;min-height:0;font-size:12px;color:var(--ink);text-decoration:underline;width:auto}
+.plist .cempty{margin:0;padding:2px}
+
+
+/* ===== Version 1.88：Bunpitu 1.50〜1.52・Writer・Tebikae と同じ考え方（フラット。太字と枠を減らす） ===== */
+/* 机と紙：帯・パネルと同じ面に本文を置く。紙の白と影をやめる。マス目と外周の線（原稿用紙そのもの）は残し、ページの区切りに水平線（すき間の真ん中に1px） */
+body{background:var(--bar)}
+.page{background:transparent;box-shadow:none}
+/* 左パネル：右端の線は、上下を16pxずつあけた縦線に（Writer の #side::after と同じ） */
+#outline{border-right:0}
+#outline::after{content:"";position:absolute;top:16px;bottom:16px;right:0;width:1px;background:var(--edge);pointer-events:none}
+/* 帯の枚数・文字数：数字を太字にしない */
+.stats b{font-weight:400}
+/* 箱の見出し：太字にしない（Writer の .dlg h2 と同じ 18px・標準の太さ） */
+.panel h2{font-weight:400}
+
+
+/* 人物設定・メモのカード：枠をやめ、左に2pxの線（Writer の「この原稿のメモ」と同じ形） */
+#outline .plist .pcard{border:0;border-left:2px solid var(--edge);border-radius:0;background:transparent;padding:4px 4px 4px 10px;font-size:13px;line-height:1.6}
+#outline .plist .pcard:hover{border-left-color:var(--rule);background:transparent}
+#memoBox{display:flex;flex-direction:column}
+
+/* 校正：Writer の .lint と同じ行。1行目に誤りの種類（左）と章（右）、2行目に前後の文 */
+#lList{gap:0}
+#lList button[data-i]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding:6px;border-radius:5px}
+#lList button[data-i]:hover{background:var(--pill)}
+#lList .k{grid-column:1;grid-row:1;white-space:nowrap;font-weight:400;font-size:14px;color:var(--accent)}
+#lList .m{grid-column:2;grid-row:1;font-size:11px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:baseline}
+#lList .s{grid-column:1/3;font-size:12px;line-height:1.5}
+#lList mark{background:var(--hit);box-shadow:none}
+#lList .lfix{border:0;background:transparent;color:var(--accent);padding:0 6px;min-height:24px;font-size:12px!important;margin:-2px 0 4px}
+/* 本文の上の印：赤い枠をやめ、字の右に波線（Writer と同じ。いつも表示） */
+#lint div{background:var(--accent);box-shadow:none;border-radius:0;transform:translateX(5px);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='8'%3E%3Cpath d='M2.5 0Q4.6 2 2.5 4T2.5 8' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") right top/5px 8px repeat-y;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='8'%3E%3Cpath d='M2.5 0Q4.6 2 2.5 4T2.5 8' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") right top/5px 8px repeat-y}
+
+/* 検索：下線だけの欄（Writer の .search と同じ）。前へ・次へのボタンはやめ、Enter・Shift＋Enterと一覧の行で移る */
+#tabFind .fbox{gap:8px}
+#tabFind .search{display:flex;align-items:center;gap:8px;height:34px;border-bottom:1px solid var(--edge);padding:0 2px;color:var(--muted)}
+#tabFind .search:focus-within{border-bottom-color:var(--rule)}
+#tabFind .search svg{flex:0 0 16px;width:16px;height:16px}
+#tabFind .search input{flex:1 1 auto;min-width:0;border:0;background:transparent;outline:none;padding:0;height:30px;font-size:14px;border-radius:0;color:var(--ink)}
+#tabFind .search input:focus{outline:none}
+#tabFind .fmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:0 2px 0 6px}
+#tabFind .fmeta #fCount{margin:0;font-size:12px}
+#tabFind .fmeta .fb{display:flex;gap:10px;margin-left:auto}
+#tabFind .fmeta button{border:0;background:transparent;color:var(--accent);font-size:13px!important;height:28px;min-height:28px;padding:0 2px}
+#tabFind .fmeta button:disabled{opacity:.4;cursor:default}
+#fList{gap:0;margin-top:0}
+#fList button{padding:6px;border-radius:5px}
+#fList button:hover,#fList li.cur button{background:var(--pill)}
+#fList .m{font-size:11px}
+#fList .s{font-size:12px;line-height:1.5}
+#tabFind .rtools{border-top:0;padding-top:0;margin-top:4px}
+#tabFind .rtools::before{content:"";display:block;height:1px;background:var(--edge);margin:0 0 8px}
+#rToggle,#rToggle[aria-pressed="true"]{border:0!important;background:transparent!important;color:var(--accent)!important;text-decoration:none;padding:0 2px;font-size:14px!important;min-height:32px;font-weight:400}
+#tabFind .fmeta #fCount,#tabFind .fmeta button{flex:0 0 auto;white-space:nowrap;min-width:0;width:auto}
+/* ルビの一覧の説明はヘルプへ。ルビがないことは「ルビの一覧を表示」の下に1か所だけ出す（一覧の中の同じ知らせは出さない） */
+#rNone{margin:0;padding:0 2px}
+#rEmpty{display:none!important}
+.page+.page::before{content:"";position:absolute;left:0;right:0;top:-14.5px;height:1px;background:var(--edge);pointer-events:none}
+html.focus .page+.page::before{display:none}
+/* 柱：2行のまま。太字と朱をやめ、いまの場面は行の地の色で示す（番号は薄い色のまま） */
+#olList .t,#olList li.cur .t{font-weight:400}
+#olList .n,#olList li.cur .n{color:var(--muted);font-weight:400}
+#olList li.cur button[data-i],#olList button[data-i]:hover{background:var(--pill)}
+/* セリフのある人物：名前は太字にせず、場面の番号は枠なしの文字だけ */
+#pplList .nm{font-weight:400}
+#outline .chips button{border:0!important;background:transparent!important;border-radius:4px;padding:0 4px;min-height:22px;color:var(--muted)}
+#outline .chips button:hover{background:var(--pill)!important;color:var(--ink)}
+#pplList .pn:hover{background:var(--pill)}
+#tabNotes{display:flex;flex-direction:column}
+#tabNotes[hidden]{display:none}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -788,40 +871,39 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <div class="clist" id="castList"></div>
     </div>
     <div class="csec"><div class="chead"><b>セリフのある人物<small id="pplCount"></small></b></div></div>
-    <p class="small" id="pplHelp">「#」の数字は、「柱」タブの場面の番号です。押すと、その場面で最初に話すセリフに移動します。</p>
     <ul id="pplList"></ul>
     <p class="small" id="pplEmpty" hidden>セリフ（「名前「…」」の形の段落）がまだありません。</p>
   </section>
 
   <section class="tab" id="tabNotes" hidden>
-    <div class="nbox" id="plotBox"><textarea id="nt-plot" data-key="plot" aria-label="メモ"></textarea></div>
+    <div class="csec" id="memoBox">
+      <div class="chead"><b>この原稿のメモ<small id="memoN"></small></b><button type="button" class="add" id="memoAdd">＋追加</button></div>
+      <div class="plist" id="memoList"></div>
+    </div>
   </section>
 
   <section class="tab" id="tabLint" hidden>
     <div class="tabhead"><span id="lCount"></span><span class="small">原稿の順</span></div>
-    <p class="small">句読点やカギ括弧の重複、閉じていないカッコ、半角の空白（英数字のあいだにあるものを除く）、柱・ト書き・セリフの書式の誤りを表示します。</p>
     <ol id="lList"></ol>
     <p class="small" id="lEmpty" hidden>誤りは見つかりません。</p>
     <p class="small" id="lIgn" hidden><span id="lIgnN"></span>　<button type="button" id="lIgnReset" class="lnk">すべて知らせるように戻す</button></p>
   </section>
   <section class="tab" id="tabFind" hidden>
     <div class="fbox">
-      <input id="fQ" type="text" placeholder="検索する語句" autocomplete="off" spellcheck="false" aria-label="検索する語句">
-      <div class="frow"><button id="fPrev" type="button">前へ</button><button id="fNext" type="button">次へ</button><span id="fCount"></span></div>
-      <input id="fR" type="text" placeholder="置換後の語句" autocomplete="off" spellcheck="false" aria-label="置換後の語句">
-      <div class="frow"><button id="fRep" type="button">置換</button><button id="fAll" type="button">すべて置換</button></div>
-      <p class="small fhint">Enterで次へ、Shift＋Enterで前へ。Escで原稿に戻ります。</p>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="fQ" type="text" placeholder="この原稿を検索" autocomplete="off" spellcheck="false" aria-label="この原稿を検索"></label>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><input id="fR" type="text" placeholder="置き換える語" autocomplete="off" spellcheck="false" aria-label="置き換える語"></label>
+      <div class="fmeta"><span id="fCount"></span><span class="fb"><button id="fRep" type="button">置き換え</button><button id="fAll" type="button">すべて置き換え</button></span></div>
     </div>
     <ol id="fList"></ol>
     <div class="fbox rtools">
       <div class="frow rrow">
-        <button id="rToggle" type="button" aria-pressed="false">ルビの一覧</button>
+        <button id="rToggle" type="button" aria-pressed="false">ルビの一覧を表示</button>
         <span class="pbtns rmode" id="rMode" role="group" aria-label="並べ方" hidden>
           <button type="button" data-rm="order" aria-pressed="true">原稿の順</button>
           <button type="button" data-rm="base" aria-pressed="false">親文字ごと</button>
         </span>
       </div>
-      <p class="small" id="rHelp">ルビを付けた箇所を一覧にします。「親文字ごと」では同じ親文字のルビをまとめ、読みが違うものを知らせます。</p>
+      <p class="small" id="rNone" hidden>ルビを付けた箇所はありません</p>
     </div>
     <div id="rBox" hidden>
       <div class="tabhead"><span id="rCount"></span></div>
@@ -884,7 +966,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <div class="panel" role="dialog" aria-labelledby="cdTitle">
     <div class="phead"><h2 id="cdTitle">人物を削除</h2><button id="cdClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup">
-      <div class="delq">「<span id="cdName"></span>」を人物一覧から削除しますか？</div>
+      <div class="delq" id="cdMsg"></div>
       <div class="cbtns">
         <button id="cdNo" type="button" class="tbtn">やめる</button>
         <button id="cdYes" type="button" class="tbtn go">削除する</button>
@@ -901,10 +983,11 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th>元に戻す</th><td>⌘Z（やり直しは⇧⌘Z）</td></tr>
       <tr><th>ページの移動</th><td>帯の矢印。1ページずつ、または10ページずつ進む・戻る</td></tr>
       <tr><th>柱の一覧</th><td>左パネルの「柱」タブ。柱を押すとその場面に移る。つまみをドラッグすると、場面ごと並べ替える</td></tr>
-      <tr><th>人物</th><td>「人物」タブ。「人物一覧」は「＋追加」で1人ずつ加え、押して直す。「セリフのある人物」の「#」を押すと、その場面のセリフに移る</td></tr>
-      <tr><th>メモ</th><td>「メモ」タブ。原稿ごとに1つ。テキストには書き出されない</td></tr>
-      <tr><th>校正</th><td>「校正」タブ。閉じていないカッコ・句読点の重複・半角の空白などを指摘し、本文にも印を付ける</td></tr>
-      <tr><th>検索</th><td>左パネルの「検索」タブか⌘F。Enterで次、⇧Enterで前へ。置き換える語を入れて「置換」「すべて置換」</td></tr>
+      <tr><th>人物</th><td>「人物」タブ。「人物一覧」は「＋追加」で1人ずつ加え、押して直す。「セリフのある人物」の「#」は「柱」タブの場面の番号で、押すとその場面で最初に話すセリフに移る</td></tr>
+      <tr><th>メモ</th><td>「メモ」タブ。「＋追加」で1件ずつ書き込む。原稿ごとに残し、テキストには書き出されない</td></tr>
+      <tr><th>校正</th><td>「校正」タブ。句読点・カギ括弧の重複、閉じていないカッコ、半角の空白（英数字のあいだは除く）、柱・ト書き・セリフの書式の誤りを知らせ、本文の字の右に波線を引く</td></tr>
+      <tr><th>検索</th><td>左パネルの「検索」タブか⌘F。Enterで次、⇧Enterで前へ、Escで原稿に戻る。置き換える語を入れて「置き換え」「すべて置き換え」</td></tr>
+      <tr><th>ルビの一覧</th><td>「検索」タブの「ルビの一覧を表示」。ルビを付けた箇所を一覧にする。「親文字ごと」では同じ親文字のルビをまとめ、読みが違うものを知らせる</td></tr>
       <tr><th>柱の番号</th><td>「その他」メニュー。「柱」タブと同じ番号を柱の上に付ける。画面とPDFの両方に出る</td></tr>
       <tr><th>表紙・登場人物表・<br>あらすじ</th><td>「その他」メニュー。この順に、本文の前にそれぞれ新しいページで置く。ページ番号は付けず、枚数にも数えない。登場人物表は「人物一覧」と連動する</td></tr>
       <tr><th>表紙の朱書</th><td>「その他」の「表紙の右端の行を朱書」。表紙のいちばん右の行を赤文字にする</td></tr>
@@ -919,7 +1002,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.87</span>
+  <span id="appVer">Hongaki Version 1.88</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1036,7 +1119,8 @@ const OLD_ACTS=[['act1','第一幕'],['act2a','第二幕・前半'],['act2b','�
 function mergeActs(){
   const parts=OLD_ACTS.filter(([k])=>notes[k]&&notes[k].trim()).map(([k,l])=>`【${l}】\n${notes[k].replace(/\s+$/,'')}`);
   if(!parts.length) return;
-  notes.plot=(notes.plot?notes.plot.replace(/\s+$/,'')+'\n\n':'')+parts.join('\n\n');
+  if(Array.isArray(notes.memos)) notes.memos=[...notes.memos,parts.join('\n\n')];   /* メモがカードになっているときは、1枚のカードとして加える（Version 1.88） */
+  else notes.plot=(notes.plot?notes.plot.replace(/\s+$/,'')+'\n\n':'')+parts.join('\n\n');
   for(const [k] of OLD_ACTS) delete notes[k];
 }
 const pages=[]; let coverEl=null;
@@ -1797,9 +1881,10 @@ function updatePanels(){
   [...$('olList').children].forEach((li,k)=>li.classList.toggle('cur',k===cur));
   /* 登場人物 */
   if(tab==='people') updatePeople(items);
-  if(notesFor!==curId){ notesFor=curId; document.querySelectorAll('.nbox textarea').forEach(el=>{ el.value=notes[el.dataset.key]||''; }); castEdit=-1; castAdding=false; }
+  if(notesFor!==curId){ notesFor=curId; document.querySelectorAll('.nbox textarea').forEach(el=>{ el.value=notes[el.dataset.key]||''; }); castEdit=-1; castAdding=false; memoEdit=-1; memoAdding=false; }
   renderCast();
-  if(tab==='find'){ renderFindList(); if(rubyMode) renderRubyList(); }
+  if(tab==='find'){ renderFindList(); if(rubyMode) renderRubyList(); $('rNone').hidden=!(rubyMode&&!rubyRuns(doc).length); }   /* ルビがひとつもないときは、「ルビの一覧を表示」の下に知らせる */
+  renderMemo();
   if(tab==='lint') renderLintList();
 }
 $('olList').addEventListener('click',e=>{
@@ -1905,7 +1990,8 @@ function renderRubyList(){
 }
 function setRubyMode(on){
   rubyMode=on; rSig='';
-  $('rToggle').setAttribute('aria-pressed',String(on)); $('rMode').hidden=!on;
+  $('rToggle').setAttribute('aria-pressed',String(on)); $('rMode').hidden=!on; $('rToggle').textContent=on?'ルビの一覧を閉じる':'ルビの一覧を表示';
+  $('rNone').hidden=!(on&&!rubyRuns(doc).length);
   $('rBox').hidden=!on; $('fList').hidden=on;
   if(on) renderRubyList();
   drawHits();
@@ -2029,7 +2115,7 @@ function renderLintList(){
 function renderFindList(){
   const ch=curHit();
   $('fCount').textContent=fqLen?(hits.length?`${ch>=0?ch+1:'-'} / ${hits.length}件`:'0件'):'';
-  ['fPrev','fNext','fRep','fAll'].forEach(id=>$(id).disabled=!hits.length);
+  ['fRep','fAll'].forEach(id=>$(id).disabled=!hits.length);
   const sig=hits.join(',')+'|'+fqLen+'|'+L.mainCol+'|'+doc.length;
   if(sig!==fSig){
     fSig=sig;
@@ -2086,8 +2172,6 @@ $('fR').addEventListener('keydown',e=>{
   if(e.key==='Enter'){ e.preventDefault(); replaceOne(); }
   else if(e.key==='Escape'){ e.preventDefault(); ta.focus({preventScroll:true}); }
 });
-$('fPrev').addEventListener('click',()=>goHit(-1));
-$('fNext').addEventListener('click',()=>goHit(1));
 $('fRep').addEventListener('click',replaceOne);
 $('fAll').addEventListener('click',replaceAll);
 $('fList').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) selectHit(+b.dataset.k); });
@@ -3438,16 +3522,23 @@ $('castPop').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.
 $('castPop').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]'); if(!b||castPopFor==null) return;
   const i=castPopFor, k=b.dataset.k; closeCastPop();
+  if(typeof i==='string'){ const j=+i.slice(1);
+    if(k==='edit'){ memoAdding=false; memoEdit=j; renderMemo(true); }
+    else if(k==='up') memoMove(j,-1);
+    else if(k==='down') memoMove(j,1);
+    else memoAskDel(j);
+    return; }
   if(k==='edit'){ castAdding=false; castEdit=i; renderCast(true); }
   else if(k==='up') castMove(i,-1);
   else if(k==='down') castMove(i,1);
   else openCastDel(i);
 });
 /* 右クリックの「削除…」：確かめてから消す（Version 1.87） */
-let castDelFor=-1;
-function openCastDel(i){ const t=castLines()[i]; if(t==null||!t.trim()) return; castDelFor=i; $('cdName').textContent=t.trim(); $('castDelPanel').hidden=false; }
-function closeCastDel(){ castDelFor=-1; $('castDelPanel').hidden=true; }
-$('cdYes').addEventListener('click',()=>{ const i=castDelFor; closeCastDel(); if(i>=0) castDel(i); });
+let castDelFor=null;   /* 確かめたあとに行う処理（メモの削除にも使う。Version 1.88） */
+function confirmDel(ttl,msg,fn){ castDelFor=fn; $('cdTitle').textContent=ttl; $('cdMsg').textContent=msg; $('castDelPanel').hidden=false; }
+function openCastDel(i){ const t=castLines()[i]; if(t==null||!t.trim()) return; confirmDel('人物を削除',`「${t.trim()}」を人物一覧から削除しますか？`,()=>castDel(i)); }
+function closeCastDel(){ castDelFor=null; $('castDelPanel').hidden=true; }
+$('cdYes').addEventListener('click',()=>{ const f=castDelFor; closeCastDel(); if(f) f(); });
 $('cdNo').addEventListener('click',closeCastDel);
 $('cdClose').addEventListener('click',closeCastDel);
 $('castDelPanel').addEventListener('click',e=>{ if(e.target===$('castDelPanel')) closeCastDel(); });
@@ -3455,6 +3546,101 @@ window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('castDelPanel').h
 document.addEventListener('pointerdown',e=>{ if(castPopFor!=null&&!e.target.closest('#castPop')) closeCastPop(); },true);
 window.addEventListener('keydown',e=>{ if(castPopFor!=null&&e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closeCastPop(); } },true);
 window.addEventListener('resize',()=>{ if(castPopFor!=null) closeCastPop(); });
+
+/* ---------- この原稿のメモ（Version 1.88：Bunpitu 1.50・Writer の「この原稿のメモ」と同じカード） ----------
+   大きな入力欄ひとつをやめ、メモを1件ずつのカードにする。データは notes.memos（文字の配列。先頭が一番上）。
+   前のメモ（notes.plot）に書いた内容は、そのまま1枚目のカードとして見せ、最初に変えたときに notes.memos へ移す。
+   「＋追加」で一番上に加える。押すとその場で直せる（Enterで決定・Shift＋Enterで改行・Escでやめる）。右クリックで直す・上へ・下へ・削除… */
+var memoShown=null, memoEdit=-1, memoAdding=false, memoSkipClick=false, memoRendering=false;
+function memoList(){
+  if(Array.isArray(notes.memos)) return notes.memos.slice();
+  return notes.plot&&notes.plot.trim()?[notes.plot.replace(/\s+$/,'').replace(/^\n+/,'')]:[];
+}
+function setMemo(list){
+  list=list.map(t=>t.replace(/\s+$/,'')).filter(t=>t.trim());
+  if(list.length) notes.memos=list; else delete notes.memos;
+  delete notes.plot;
+  markDirty(); saveCache();
+  memoShown=null; renderMemo();
+}
+function fitMemo(t){ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
+function memoForm(t,edit){
+  return `<div class="bform pedit"><textarea rows="${edit?1:2}" aria-label="${edit?'メモを直す':'メモを追加'}" placeholder="${edit?'':'メモ'}" spellcheck="false">${esc(t)}</textarea>`+
+    `<div class="hint">${edit?'Enterで決定':'Enterで追加'}・Shift＋Enterで改行・Escでやめる</div>`+
+    (edit?'<div class="cops"><button type="button" class="lnk" data-op="up">上へ</button><button type="button" class="lnk" data-op="down">下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
+}
+function renderMemo(force){
+  if(!$('memoList')) return;
+  const L=memoList(), key=JSON.stringify([curId,L,memoEdit,memoAdding]);
+  if(!force&&memoShown===key) return;
+  memoShown=key;
+  $('memoN').textContent=L.length?L.length+'件':'';
+  let h=(memoAdding?memoForm('',false):'')+L.map((t,i)=>i===memoEdit?memoForm(t,true):`<button type="button" class="pcard" data-i="${i}">${esc(t)}</button>`).join('');
+  if(!L.length&&!memoAdding) h='<p class="small cempty">「＋追加」で、メモを1件ずつ書き込みます。</p>';
+  memoRendering=true; try{ $('memoList').innerHTML=h; } finally{ memoRendering=false; }
+  const f=$('memoList').querySelector('.pedit textarea');
+  if(f){ fitMemo(f); f.focus({preventScroll:true}); const q=f.value.length; f.setSelectionRange(q,q); f.scrollIntoView({block:'nearest'}); }
+}
+function memoCommit(){
+  const f=$('memoList').querySelector('.pedit textarea'); if(!f||(memoEdit<0&&!memoAdding)) return;
+  const v=f.value.replace(/\s+$/,'').replace(/^\n+/,''), L=memoList();
+  if(memoEdit>=0){
+    const i=memoEdit; memoEdit=-1;
+    if(v.trim()&&v!==L[i]){ L[i]=v; setMemo(L); } else renderMemo(true);   /* 空にしたときは消さずに元のまま（消すときは「削除」） */
+  } else {
+    memoAdding=false;
+    if(v.trim()) setMemo([v,...L]); else renderMemo(true);
+  }
+}
+function memoMove(i,d){ const L=memoList(), j=i+d; if(j<0||j>=L.length) return i; [L[i],L[j]]=[L[j],L[i]]; setMemo(L); return j; }
+function memoDel(i){ memoEdit=-1; setMemo(memoList().filter((_,k)=>k!==i)); toast('メモを1件削除しました'); }
+function memoAskDel(i){ const t=(memoList()[i]||'').replace(/\s+/g,' ').trim(); if(!t) return; const sh=t.length>16?t.slice(0,16)+'…':t; confirmDel('メモを削除',`「${sh}」を削除しますか？`,()=>memoDel(i)); }
+$('memoAdd').addEventListener('click',()=>{ if(castLocked()) return; memoEdit=-1; memoAdding=true; renderMemo(true); });
+$('memoList').addEventListener('click',e=>{
+  if(memoSkipClick){ memoSkipClick=false; return; }
+  if(castLocked()) return;
+  const op=e.target.closest('[data-op]');
+  if(op){
+    const i=memoEdit; if(i<0) return;
+    if(op.dataset.op==='del'){ memoDel(i); return; }
+    const f=$('memoList').querySelector('.pedit textarea'), v=f?f.value.replace(/\s+$/,''):'';
+    if(v.trim()&&v!==memoList()[i]){ const L=memoList(); L[i]=v; setMemo(L); }   /* 直しかけの内容を決めてから動かす */
+    memoEdit=memoMove(i,op.dataset.op==='up'?-1:1); renderMemo(true);
+    return;
+  }
+  const b=e.target.closest('.pcard'); if(!b||getSelection().toString()) return;
+  memoAdding=false; memoEdit=+b.dataset.i; renderMemo(true);
+});
+$('memoList').addEventListener('mousedown',e=>{ if(e.target.closest('[data-op]')) e.preventDefault(); });
+$('memoList').addEventListener('input',e=>{ if(e.target.matches('.pedit textarea')) fitMemo(e.target); });
+$('memoList').addEventListener('keydown',e=>{
+  const f=e.target.closest('.pedit textarea'); if(!f||e.isComposing||e.keyCode===229) return;
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); memoEdit=-1; memoAdding=false; renderMemo(true); return; }
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); memoCommit(); }
+});
+$('memoList').addEventListener('focusout',e=>{
+  if(memoRendering||!e.target.closest('.pedit textarea')) return;
+  if(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.pedit')) return;
+  memoCommit();
+});
+document.addEventListener('pointerdown',e=>{
+  memoSkipClick=false;
+  const fm=$('memoList').querySelector('.pedit'); if(!fm||fm.contains(e.target)) return;
+  const card=e.button===0&&e.target.closest?e.target.closest('#memoList .pcard'):null;
+  memoCommit();
+  if(card&&!castLocked()){ e.preventDefault(); memoAdding=false; memoEdit=+card.dataset.i; renderMemo(true); memoSkipClick=true; }
+},true);
+/* 右クリックのメニュー：人物一覧と同じ #castPop を使う */
+$('memoList').addEventListener('contextmenu',e=>{
+  const b=e.target.closest('.pcard'); if(!b||castLocked()) return;
+  e.preventDefault(); const i=+b.dataset.i; castPopFor='m'+i;
+  const m=$('castPop'), items=[['edit','直す'],['up','上へ'],['down','下へ'],'-',['del','削除…']];
+  m.innerHTML=items.map(it=>it==='-'?'<div class="msep" role="separator"></div>':`<button type="button" class="mrow${it[0]==='del'?' danger':''}" role="menuitem" data-k="${it[0]}"><span class="mck"></span><span class="mlb">${it[1]}</span></button>`).join('');
+  m.style.left='0px'; m.style.top='0px'; m.hidden=false;
+  const w=m.offsetWidth, h=m.offsetHeight;
+  const x=Math.max(8,Math.min(e.clientX,innerWidth-w-8)); let y=e.clientY+4; if(y+h>innerHeight-8) y=Math.max(8,e.clientY-h-4);
+  m.style.left=Math.round(x)+'px'; m.style.top=Math.round(y)+'px';
+});
 
 /* ---------- 「原稿」「外見」「その他」のメニュー（Googleドキュメント風。Version 1.64） ----------
    ・押したボタンの下に開く。Mac と iPad で同じ作り（iPadは行を高くする）

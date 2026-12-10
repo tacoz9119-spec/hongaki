@@ -792,6 +792,7 @@ body{background:var(--bar)}
 #tabFind .fmeta #fCount,#tabFind .fmeta button{flex:0 0 auto;white-space:nowrap;min-width:0;width:auto}
 /* ルビの一覧の説明はヘルプへ。ルビがないことは「ルビの一覧を表示」の下に1か所だけ出す（一覧の中の同じ知らせは出さない） */
 #rNone{margin:0;padding:0 2px}
+#fList:empty{display:none}   /* 空の一覧はすき間も取らない（ルビの一覧の切り替えで線が動かないように。Version 1.89） */
 #rEmpty{display:none!important}
 .page+.page::before{content:"";position:absolute;left:0;right:0;top:-14.5px;height:1px;background:var(--edge);pointer-events:none}
 html.focus .page+.page::before{display:none}
@@ -1002,7 +1003,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.88</span>
+  <span id="appVer">Hongaki Version 1.89</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -3576,7 +3577,6 @@ function renderMemo(force){
   memoShown=key;
   $('memoN').textContent=L.length?L.length+'件':'';
   let h=(memoAdding?memoForm('',false):'')+L.map((t,i)=>i===memoEdit?memoForm(t,true):`<button type="button" class="pcard" data-i="${i}">${esc(t)}</button>`).join('');
-  if(!L.length&&!memoAdding) h='<p class="small cempty">「＋追加」で、メモを1件ずつ書き込みます。</p>';
   memoRendering=true; try{ $('memoList').innerHTML=h; } finally{ memoRendering=false; }
   const f=$('memoList').querySelector('.pedit textarea');
   if(f){ fitMemo(f); f.focus({preventScroll:true}); const q=f.value.length; f.setSelectionRange(q,q); f.scrollIntoView({block:'nearest'}); }

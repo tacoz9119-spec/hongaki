@@ -10,7 +10,11 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const supported = new Map([
   ['ImageTransferV1', 'image-transfer-v1'],
   ['BackupV1', 'backup-v1'],
+  ['AtomicSyncV1', 'atomic-sync-v1'],
+  ['HistoryV2', 'history-v2'],
+
 ]);
+const embeddedOnly = new Set(['AtomicSyncV1', 'HistoryV2']);
 function read(localPath) {
   const file = path.resolve(root, localPath);
   assert(file.startsWith(root + path.sep), 'file outside app repository');
@@ -29,13 +33,8 @@ for (const m of lock.modules) {
   assert.match(m.commit, /^[0-9a-f]{40}$/);
   assert.match(m.version, /^\d+\.\d+\.\d+$/);
   assert.equal(m.sourcePath, 'modules/' + stem + '/' + m.version + '/' + stem + '.js');
-  assert.equal(m.localPath, stem + '.js');
   assert.equal(m.embeddedPath, 'index.html');
-  assert.equal(m.testPath, stem + '.test.cjs');
-  for (const key of ['sha256','embeddedSha256','testSha256']) assert.match(m[key], /^[0-9a-f]{64}$/);
-  const source = read(m.localPath);
-  assert.equal(sha(source), m.sha256, m.localPath + ': common source differs from pinned revision');
-  const standalone = source.toString('utf8');
+  for (const key of ['sha256','embeddedSha256']) assert.match(m[key], /^[0-9a-f]{64}$/);
   const html = read(m.embeddedPath).toString('utf8');
   const extract = (text, label) => {
     const markers = [...text.matchAll(new RegExp('\\bg\\.' + m.component + '\\s*=', 'g'))];
@@ -47,7 +46,21 @@ for (const m of lock.modules) {
     return text.slice(begin, end + ending.length);
   };
   const embedded = extract(html, m.embeddedPath);
-  const original = extract(standalone, m.localPath);
+  if (embeddedOnly.has(m.component)) {
+    assert.equal(m.mode, 'embedded');
+    for (const key of ['localPath','testPath','testSha256']) assert(!Object.hasOwn(m,key), 'unexpected standalone pin field: '+key);
+    assert.equal(m.sha256, m.embeddedSha256, 'embedded-only source must exactly match the embedded pin');
+    assert.equal(sha(Buffer.from(embedded, 'utf8')), m.sha256, m.component + ': inline module checksum mismatch');
+    console.log(m.component + ' ' + m.version + ': exact inline module matches the pin');
+    continue;
+  }
+  assert(m.mode === undefined || m.mode === 'standalone', 'standalone component cannot skip source/test checks');
+  assert.equal(m.localPath, stem + '.js');
+  assert.equal(m.testPath, stem + '.test.cjs');
+  assert.match(m.testSha256, /^[0-9a-f]{64}$/);
+  const source = read(m.localPath);
+  assert.equal(sha(source), m.sha256, m.localPath + ': common source differs from pinned revision');
+  const original = extract(source.toString('utf8'), m.localPath);
   assert.equal(embedded, original, m.embeddedPath + ': inline module differs from standalone source');
   assert.equal(sha(Buffer.from(embedded, 'utf8')), m.embeddedSha256, 'inline module checksum mismatch');
   assert.equal(sha(read(m.testPath)), m.testSha256, m.testPath + ': shared test differs from pinned revision');

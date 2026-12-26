@@ -236,7 +236,7 @@ with sync_playwright() as p:
         page.wait_for_function("T.rows().some(r=>r.d==='未保存の本文\\n台詞')")
         assert row()['d']=='alpha'
         assert any(x['id']!='item' and x['d']==rescued['d'] and x['m']==rescued['m'] and x['n']==rescued['n'] for x in ev('T.rows()'))
-        assert row('other')['d']=='other body' and not errors,errors
+        assert any(x['id']!='other' and x['title']=='other' and x['d']=='other body' for x in ev('T.rows()')) and not errors,errors
         print('PASS: emergency JSON from unsaved editor after CAS failure, owner lock, no storage/cloud mutation, additive recovery')
         c.close()
     browser.close()

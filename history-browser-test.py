@@ -44,7 +44,7 @@ Object.assign(T,{
  row:(id,why)=>histRow(recs.get(id),why),get:id=>recs.get(id)&&backupDoc(recs.get(id)),active:id=>!!recs.get(id)&&!recs.get(id).deleted,
  remove:async id=>{if(curId!==id)await openDoc(id);return deleteCurrent()},
  export:()=>$('pBackup').click(),import:raw=>T.pick('jsonIn',T.makeFile(raw)),
- remote:async id=>applyRemote(id,{deleted:true,updatedAt:Date.now()+1000}),
+ remote:async id=>V.lock(()=>applyRemoteInner(id,{parent:{deleted:true,updatedAt:Date.now()+1000},children:{},fp:'fixture-deletion'},null)),
  content:x=>x.d
 });
 """
@@ -56,7 +56,7 @@ Object.assign(T,{
  edit:async(id)=>{await vaultFlush();const r={...S.docs.find(d=>d.id===id),html:'<p><span class="cm" data-c="comment1">LATEST</span></p>',updatedAt:now(),dirty:true};await putDoc(r);setRec(r);openedId=null;openDoc(r.id)},
  row:(id,why)=>histRow(S.docs.find(d=>d.id===id),why),get:id=>S.docs.some(d=>d.id===id)?vaultBody(S.docs.find(d=>d.id===id)):null,active:id=>S.docs.some(d=>d.id===id&&!d.deleted),
  remove:delDoc,export:saveBackup,import:raw=>restoreBackup(T.makeFile(raw)),
- remote:async id=>applyRemote(id,{deleted:true,updatedAt:Date.now()+1000}),
+ remote:async id=>V.lock(()=>applyRemoteInner(id,{parent:{deleted:true,updatedAt:Date.now()+1000},children:{},fp:'fixture-deletion'},null)),
  content:x=>x.html
 });
 """

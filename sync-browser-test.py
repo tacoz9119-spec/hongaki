@@ -21,7 +21,7 @@ if APP=='hongaki':
 i=src.index('const BAK=BackupV1');end=src.index('</script>',i);pos=src.rfind('})();',i,end)
 assert pos>i
 hook=r"""
-let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null;
+let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null,listener=null,listenCount=0;
 const root='projects/fixture/databases/(default)/documents/users/fixture-user/'+SYNC_COLLECTION;
 const cloneF=x=>JSON.parse(JSON.stringify(x)),response=(x,status=200)=>new Response(JSON.stringify(x),{status});
 const wire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
@@ -31,6 +31,7 @@ function fixtureStart(rows){
  auth={currentUser:user};uid=user.uid;authKnown=true;authGeneration++;mode='online';saveErr=null;
  localStorage.setItem('backup-owner-v1-'+BAK_APP,user.uid);updateOwnerLock();render();
  schedulePush=function(){};
+ window.FB={collection:()=>({}),onSnapshot:(ref,opt,cb,err)=>{listener=cb;listenCount++;return ()=>{listener=null}}};
  window.fetch=async(url,opt)=>{
   const u=new URL(url),name=decodeURIComponent(u.pathname.slice('/v1/'.length)),method=opt.method||'GET';
   if(opt.headers.Authorization!=='Bearer fixture-token')throw Error('wrong account');
@@ -75,10 +76,13 @@ window.T={
  readFail:(id,on)=>{const n=root+'/'+id;if(on)badRead.add(n);else badRead.delete(n)},
  hold:id=>{let release;const promise=new Promise(r=>release=r);gate={name:root+'/'+id,promise,release}},
  release:()=>{if(gate){gate.release();gate=null}},
- notify:(ids,changes,meta)=>onRemote(snapshot(ids,changes,meta)),
+ notify:(ids,changes,meta)=>listener?listener(snapshot(ids,changes,meta)):onRemote(snapshot(ids,changes,meta)),
  begin:(ids,changes,meta)=>{onRemote(snapshot(ids,changes,meta));return T.status()},
  resetReceive:()=>{stopSync();updateSave()},
- status:()=>{updateSave();return {text:$('sSave').textContent,ready:remoteReady,pending:remotePending,working:remoteWorking,errors:[...remoteErrors.keys()],last:lastSync}},
+ status:()=>{updateSave();return {text:$('sSave').textContent,ready:remoteReady,pending:remotePending,working:remoteWorking,errors:[...remoteErrors.keys()],last:lastSyncConfirmed(),unsent:pendingSyncCount()}},
+ openDetails:()=>openSyncDetails(),manual:()=>syncNow(),listenCount:()=>listenCount,
+ reloadStamp:()=>{lastSyncRecord=null;lastSync=0;return lastSyncConfirmed()},noOpPush:()=>pushAll(),
+ offline:state=>Object.defineProperty(navigator,"onLine",{configurable:true,value:!state}),
  trash:()=>V.trash(),
  menu:()=>MENUS.bMan().map(x=>x.act).filter(Boolean),
  editId:async(id,body)=>{await requireSaved();const r={...recs.get(id),d:body,dirty:true,updatedAt:Date.now()};await putLocalRecord(r)},
@@ -168,6 +172,28 @@ with sync_playwright() as p:
         # No further snapshot: independent timed retry must finish the failed ID.
         page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
         assert row('first')['d']=='first body' and ev('T.status().last')>0
+        stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
+        # No dirty records: a timer-driven push must not move the timestamp or use the network.
+        calls=ev('T.calls()');ev('T.noOpPush()');assert ev('T.calls()')==calls and ev('T.status().last')==stamp
+        ev('T.openDetails()')
+        assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
+        assert page.locator('#sync-pending').inner_text().startswith('0件') and page.locator('#sync-receive').inner_text()=='0件'
+        assert '履歴・ゴミ箱はこの端末のみ' in page.locator('#sync-details-list + p').inner_text()
+        n=ev('T.listenCount()');posts=sum(x['method']=='POST' for x in ev('T.calls()'))
+        page.locator('#sync-detail-now').click();page.wait_for_function(f'T.listenCount()>{n}')
+        assert not ev('T.status().ready') and ev('T.status().last')==stamp
+        ev('T.manual()');assert ev('T.listenCount()')==n+1
+        ev("T.notify([],[],{fromCache:true})");assert ev('T.status().last')==stamp
+        ev("T.notify(['first','second'],[],{})")
+        assert ev('T.status().text')=='同期済み' and ev('T.status().last')>stamp
+        assert sum(x['method']=='POST' for x in ev('T.calls()'))==posts
+        stamp=ev('T.status().last')
+        ev('T.offline(true)');ev('T.manual()');assert ev('T.listenCount()')==n+1 and ev('T.status().last')==stamp;ev('T.offline(false)')
+        page.locator('#sync-detail-close').click()
+        ev("T.owner('wrong')");ev('T.manual()');assert ev('T.status().last')==0 and ev('T.listenCount()')==n+1
+        ev("T.owner('same')");assert ev('T.status().last')==stamp
+        ev("T.editId('second','manual local edit')");assert ev('T.status().last')==stamp and ev('T.status().unsent')==1
+        ev('T.noOpPush()');assert ev('T.status().text')=='同期済み' and ev('T.status().last')>stamp and ev('T.status().unsent')==0
         # Incomplete/cache snapshots must not trigger deletion; an authoritative
         # initial snapshot must reconcile absent cloud records, not unsent locals.
         ev("T.cloudDelete('first')");ev("T.resetReceive()");ev("T.notify(['second'],[],{fromCache:true})")

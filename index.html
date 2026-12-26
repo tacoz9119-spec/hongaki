@@ -70,6 +70,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stats b{color:var(--ink);font-weight:400}
 #sSave{font-size:11px}
 #sSave[data-s="err"]{color:var(--accent);font-weight:700}
+#rescueNotice{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:45;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--paper);font-size:13px}
+#rescueNotice button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--accent);border-radius:6px;padding:5px 10px;cursor:pointer}
 
 .tools{flex:1 1 auto;min-width:0;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .tools .zoom button{min-width:52px;font-family:var(--f-ui);font-size:13px;font-weight:400}
@@ -1199,7 +1201,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.94.1</span>
+  <span id="appVer">Hongaki Version 1.95.0</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1209,6 +1211,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <button id="pBackup" type="button">バックアップを保存</button>
   <button id="pRestore" type="button">バックアップから読み込む</button>
   <button id="pTrash" type="button">ゴミ箱</button>
+  <button id="pRescue" type="button">編集中の原稿を緊急退避</button>
   <button id="syNow" type="button">今すぐ同期</button>
   <button id="syLogout" type="button">ログアウト</button>
   <input type="checkbox" id="pHnum">
@@ -1274,6 +1277,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <button type="button" role="menuitemradio" data-act="togaki">ト書き</button>
   <button type="button" role="menuitemradio" data-act="serifu">セリフ</button>
 </div>
+<div id="rescueNotice" hidden><span role="alert">端末に保存できません。アプリを閉じる前に退避してください。</span><button id="rescueNow" type="button">緊急退避</button></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -1727,7 +1731,7 @@ function loadRec(r){
 
 /* 編集のたびに呼ぶ：少し待って端末内に保存し、その後で同期を予約する */
 let localT=0, caretT=0, pushT=0;
-function markDirty(){ editVersion++; localPending=true; saveErr=saveErr==='local'?null:saveErr; clearTimeout(localT); localT=setTimeout(saveLocalNow,400); updateSave(); }
+function markDirty(){ editVersion++; localPending=true; clearTimeout(localT); localT=setTimeout(saveLocalNow,400); updateSave(); }
 let localTail=Promise.resolve(),savingLocal=0;
 function saveLocalNow(){
  clearTimeout(localT);
@@ -2045,6 +2049,7 @@ function updateSave(){
   else if(waiting) s='端末に保存済み・同期待ち';
   else s='同期済み';
   el.textContent=s; el.dataset.s=k;
+  $('rescueNotice').hidden=saveErr!=='local';
   /* 右端の雲の記号（Mac・ブラウザで表示）：同期済み・同期中・同期なし・エラーの4通り。説明の文字は、マウスを載せると出る */
   const m=$('syncMark');
   if(m){ const st=k==='err'?'err':(s==='同期済み'?'done':/同期なし|未ログイン|オフライン/.test(s)?'off':'busy');
@@ -3691,12 +3696,13 @@ async function saveFile(name,data,type){
   if(navigator.maxTouchPoints>1&&navigator.canShare){
     try{
       const file=new File([blob],name,{type:blob.type||type});
-      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
-    }catch(e){ if(e&&e.name==='AbortError') return; }
+      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return true; }
+    }catch(e){ if(e&&e.name==='AbortError') return false; }
   }
   const url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
+  return true;
 }
 $('pTxt').addEventListener('click',()=>saveFile(fileName('.txt'),rubyParen(getPlain(coverEnd(),doc.length)),'text/plain;charset=utf-8'));
 
@@ -3716,7 +3722,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.94.1', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.95.0', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -3740,9 +3746,34 @@ setInterval(()=>V.cleanup(),60*60*1000);
 
 const backupCompare=x=>BAK.strip(backupDoc(x),['id','updatedAt']);
 function backupSignature(){return BAK.canonical([...recs.values()])}
+/* Do not read/write IndexedDB or Firestore. The active editor can be newer than recs
+   when a local save fails. Do not include sample documents, trash, or history. */
+function rescueSnapshot(){
+  const rows=new Map(liveList().filter(r=>!r.sample).map(r=>[r.id,r]));
+  const prev=recs.get(curId);
+  if(curId&&!prev?.deleted&&(localPending||savingLocal||!prev||!prev.sample))
+    rows.set(curId,{...prev,...editorRec(),updatedAt:Math.max(Date.now(),prev?.updatedAt||0),sample:false,deleted:false});
+  return {app:BAK_APP,version:BAK_VER,emergency:true,exportedAt:new Date().toISOString(),docs:[...rows.values()].map(backupDoc)};
+}
+async function rescueLocal(){
+  if(ownerLocked())return;
+  try{
+    ta.blur();
+    if(composing){toast('文字の変換を確定してから緊急退避してください。');return}
+    if(flushT){clearTimeout(flushT);flushT=0;const f=pendingIme;pendingIme=false;flush(f)}
+    const data=rescueSnapshot(),raw=JSON.stringify(data,null,2);
+    if(!data.docs.length){toast('退避できる原稿はありません。');return}
+    if(!confirm('現在メモリ上にある原稿（'+data.docs.length+'件）をJSONファイルに緊急退避します。\n履歴・ゴミ箱・端末固有の設定・クラウドにしかない原稿は含みません。通常のバックアップではありません。\n復旧後に「バックアップから読み込む」で追加できます。既存データは置き換えません。\n退避ファイルを保存しますか？'))return;
+    if(ownerLocked())return;
+    const name=BAK.filename(BAK_NAME).replace('-backup-','-編集中データ退避-').replace(/\.zip$/,'.json');
+    if(await saveFile(name,raw,'application/json'))toast('退避ファイルを作成しました。保存先をご確認ください。',5000);
+  }catch(e){toast('退避ファイルを保存できません：'+e.message+'。本文のコピーもお試しください。',8000)}
+}
+$('pRescue').addEventListener('click',rescueLocal);
+$('rescueNow').addEventListener('click',rescueLocal);
 $('pBackup').addEventListener('click',async()=>{
   try{
-    await saveLocalNow();if(saveErr==='local')BAK.fail('原稿を端末に保存できません。');
+    await saveLocalNow();if(saveErr==='local')BAK.fail('原稿を端末に保存できません。「編集中の原稿を緊急退避」をお使いください。');
     const warnings=[],vault=await V.backup(),hs=vault.history;
     const data={app:BAK_APP,version:BAK_VER,docs:liveList().filter(r=>!r.sample).map(backupDoc),historySchema:2,trash:vault.trash};
     const pack=await BAK.pack(BAK_APP,BAK_VER,data,hs||[],{},warnings,{documents:true,history:'端末のみ',settings:'端末固有設定は対象外'});
@@ -4246,6 +4277,7 @@ const MENUS={
       {act:'pBackup',label:'バックアップを保存'},
       {act:'pRestore',label:'バックアップから読み込む…'},
       {act:'pTrash',label:'ゴミ箱…'},
+      {act:'pRescue',label:'編集中の原稿を緊急退避',danger:saveErr==='local'},
       '-',
       {open:()=>{ ta.blur(); $('delName').textContent=title||'無題'; $('delPanel').hidden=false; },label:'この原稿を削除…',danger:true}
     ];
@@ -4345,7 +4377,7 @@ async function openMenu(id,byKey){
   if(menuFor) closeMenu();
   menuWasEditing=wasEditing;
   ta.blur();
-  await prepMenu();
+  if(id!=='bMan'||saveErr!=='local')await prepMenu();
   renderList();   /* チェックの状態などを今の原稿に合わせる */
   menuFor=id; $(id).setAttribute('aria-expanded','true');
   drawMenu(); $('topMenu').hidden=false; placeMenu();

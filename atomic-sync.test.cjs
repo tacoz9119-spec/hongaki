@@ -97,3 +97,29 @@ test('receiving and queued work prevent a false synced status, canceled session 
  f.run('stopSync();updateSave()');await old;assert.ok(!f.rows.has('old'));assert.equal(f.el.textContent,'最新の版を確認中…');
  await f.notify(['later','new'],[]);assert.ok(f.rows.has('new'));assert.equal(f.el.textContent,'同期済み');
 });
+
+// Emergency export is entirely independent of persistence and uses the live editor.
+function rescueFixture(rows,cur,edit,pending=false,saving=0){
+ const ctx=vm.createContext({TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,crypto:webcrypto,URL,Response,AbortController,setTimeout,clearTimeout,
+   recs:new Map(rows.map(x=>[x.id,x])),curId:cur,editorRec:()=>edit,localPending:pending,savingLocal:saving});
+ vm.runInContext(src,ctx);
+ const section=(from,to)=>{const i=html.indexOf(from),j=html.indexOf(to,i);assert.ok(i>=0&&j>i);return html.slice(i,j)};
+ vm.runInContext(section('const liveList=','function editorRec')+section('const BAK=BackupV1,','function vaultParts')+section('function rescueSnapshot(){','async function rescueLocal(){'),ctx);
+ return ()=>JSON.parse(vm.runInContext('JSON.stringify(rescueSnapshot())',ctx));
+}
+test('emergency snapshot overlays uncommitted title, text, paragraph layout, notes and memos, excluding deleted and sample records',()=>{
+ const rows=[{id:'item',d:'durable',title:'old',updatedAt:1},{id:'other',d:'other',updatedAt:2},{id:'deleted',d:'deleted',deleted:true},{id:'sample',d:'sample',sample:true}];
+ const before=JSON.stringify(rows),edit={id:'item',title:'latest',d:'latest body',y:'ts',p:'41,42',m:{41:'memo'},n:{memo:'note'},cv:true};
+ const result=rescueFixture(rows,'item',edit,true)();
+ assert.equal(result.app,'hongaki');assert.ok(result.emergency);assert.equal(result.docs.length,2);
+ const item=result.docs.find(x=>x.id==='item');for(const key of Object.keys(edit))assert.deepEqual(item[key],edit[key]);
+ assert.equal(result.docs.find(x=>x.id==='other').d,'other');assert.equal(JSON.stringify(rows),before);
+});
+test('untouched sample is omitted, edited sample and new unsaved document can be rescued, deleted editor is not resurrected',()=>{
+ const rows=[{id:'sample',d:'sample',sample:true}];
+ const edit={id:'sample',d:'my text',title:'my title'};
+ assert.equal(rescueFixture(rows,'sample',edit)().docs.length,0);
+ assert.equal(rescueFixture(rows,'sample',edit,true)().docs[0].d,'my text');
+ assert.equal(rescueFixture([],'new',{id:'new',d:'new body'},true)().docs[0].d,'new body');
+ assert.equal(rescueFixture([{id:'gone',deleted:true,d:'gone'}],'gone',{id:'gone',d:'new'},true)().docs.length,0);
+});

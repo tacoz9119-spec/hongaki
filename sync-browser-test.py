@@ -1,6 +1,6 @@
 """Exercise the actual application functions with IndexedDB and an isolated
 Firestore REST fixture. No real Firebase, personal data or login."""
-import os,sys,re,http.server,socketserver,threading
+import os,sys,re,json,http.server,socketserver,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 APP=sys.argv[1]
@@ -83,11 +83,17 @@ window.T={
  menu:()=>MENUS.bMan().map(x=>x.act).filter(Boolean),
  editId:async(id,body)=>{await requireSaved();const r={...recs.get(id),d:body,dirty:true,updatedAt:Date.now()};await putLocalRecord(r)},
 
- failEdit:async()=>{const original=recordStore.put;const before=localPending;title='failed';markDirty();
+ failEdit:async()=>{await requireSaved();
+  setDoc({id:curId,t:'未保存の題名',d:'未保存の本文\n台詞',y:['togaki','serifu'],pids:[41,42],memos:{41:'場面メモ'},notes:{memo:'未保存のノート'},c:0});markDirty();render();
   // A same-origin second tab invalidates recordStore's compare-and-swap.
   const r={...recs.get(curId),title:'another tab'};await tx('docs','readwrite',s=>s.put(r));
   await saveLocalNow();return {pending:localPending,error:saveErr,body:title};
- }
+ },
+ rawDocs:()=>tx('docs','readonly',s=>s.getAll()),
+ rescue:()=>rescueLocal(),
+ importRescue:raw=>{const f=new File([raw],'rescue.json',{type:'application/json'}),dt=new DataTransfer();dt.items.add(f);$('jsonIn').files=dt.files;$('jsonIn').dispatchEvent(new Event('change'))},
+ seedOther:()=>vaultRestore({id:'other',title:'other',d:'other body',y:'',p:'',n:{},m:{},cv:false},'other'),
+
 };
 """
 # idbAll() seeds the CAS map; use only after operation ends, not for concurrency injection.
@@ -144,7 +150,7 @@ with sync_playwright() as p:
         page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
         load();ev('T.start(null)')
         assert ev('T.status().text')=='最新の版を確認中…'
-        assert ev('T.menu().slice(-3)')==['pBackup','pRestore','pTrash']
+        assert ev('T.menu().slice(-4)')==['pBackup','pRestore','pTrash','pRescue']
         ev("T.cloudSeed('first','first body')");ev("T.cloudSeed('second','second body')")
         ev("T.readFail('first',true)");ev("T.hold('second')")
         ev("T.notify([],[],{fromCache:true})")
@@ -188,5 +194,49 @@ with sync_playwright() as p:
         assert row('third')['d']=='offline update'
         assert not errors,errors
         print('PASS: receive queue, failed-ID retry without new snapshot, authoritative deletion, conflict preservation, cache/pending isolation and menu order')
+        c.close()
+    if APP=='hongaki':
+        c=browser.new_context(service_workers='block',accept_downloads=True)
+        c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+        page=c.new_page();errors=[];dialogs=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda d:(dialogs.append(d.message),d.accept()))
+        page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+        load();ev('T.start(null)');ev('T.seedOther()');ev('T.seed()')
+        assert not page.locator('#rescueNotice').is_visible()
+        result=ev('T.failEdit()');assert result=={'pending':True,'error':'local','body':'未保存の題名'},result
+        assert page.locator('#rescueNotice').is_visible()
+        old=ev('T.rows()');durable=ev('T.rawDocs()');calls=ev('T.calls()')
+        ev("T.owner('wrong')");ev('T.rescue()')
+        assert not dialogs and not page.locator('#rescueNotice').is_visible()
+        ev("T.owner('same')")
+        # Actual warning button, not just a call to the helper.
+        with page.expect_download(timeout=15000) as dl:page.locator('#rescueNow').click()
+        assert dl.value.suggested_filename.startswith('Hongaki-編集中データ退避-') and dl.value.suggested_filename.endswith('.json')
+        raw=Path(dl.value.path()).read_text();data=json.loads(raw)
+        assert data['app']=='hongaki' and data['emergency'] is True and len(data['docs'])==2,data
+        rescued=next(x for x in data['docs'] if x['id']=='item')
+        assert rescued['title']=='未保存の題名' and rescued['d']=='未保存の本文\n台詞' and rescued['y']=='ts',rescued
+        assert rescued['m']=={'41':'場面メモ'} and rescued['n']['memo']=='未保存のノート',rescued
+        assert any(x['id']=='other' and x['d']=='other body' for x in data['docs'])
+        assert '履歴・ゴミ箱' in dialogs[-1] and '通常のバックアップではありません' in dialogs[-1]
+        assert ev('T.rows()')==old and ev('T.rawDocs()')==durable and ev('T.calls()')==calls
+        assert ev('T.status().text')=='端末に保存できません'
+        assert not errors,errors
+        c.close()
+        # Recover into a fresh isolated session. The original must stay untouched.
+        c=browser.new_context(service_workers='block',accept_downloads=True)
+        c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+        page=c.new_page();errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+        page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+        load();ev('T.start(null)');ev('T.seed()')
+        # Input supports the same JSON selected from "バックアップから読み込む".
+        ev('raw=>T.importRescue(raw)',raw)
+        page.wait_for_function("T.rows().some(r=>r.d==='未保存の本文\\n台詞')")
+        assert row()['d']=='alpha'
+        assert any(x['id']!='item' and x['d']==rescued['d'] and x['m']==rescued['m'] and x['n']==rescued['n'] for x in ev('T.rows()'))
+        assert any(x['id']!='other' and x['title']=='other' and x['d']=='other body' for x in ev('T.rows()')) and not errors,errors
+        print('PASS: emergency JSON from unsaved editor after CAS failure, owner lock, no storage/cloud mutation, additive recovery')
         c.close()
     browser.close()

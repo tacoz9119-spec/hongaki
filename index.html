@@ -1120,6 +1120,8 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 
 <button id="bFocusOff" type="button" aria-label="集中モードを終える" title="集中モードを終える"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg></button>
+<div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button></div>
+<style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="docsTitle">
     <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -1197,7 +1199,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.93.0</span>
+  <span id="appVer">Hongaki Version 1.94.0</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1462,6 +1464,44 @@ function recordStore(getDB){
 }
 g.HistoryV2={make,upgrade,conditionalDelete,expectedPairs,recordStore}
 })(globalThis);
+/* Atomic synchronization with explicit server versions. The parent is the
+   publication marker. No legacy, unconditional sequential-write fallback. */
+(function(g){
+'use strict';
+const B=g.BackupV1, canonical=B.canonical, hash=v=>B.hash(canonical(v));
+const equal=(a,b)=>canonical(a)===canonical(b);
+function fail(s,code='sync-invalid'){throw Object.assign(Error(s),{code})}
+function key(x){if(typeof x!=='string'||!x||x.includes('/')||['__proto__','constructor','prototype'].includes(x))fail('同期先のIDが不正です。');return x}
+function valid(s){if(!s||!s.user||!s.project||!s.valid()||!s.user.uid)fail('同期アカウントが変更されました。','session');}
+function path(s,id,sub){valid(s);const name=['projects',key(s.project),'databases','(default)','documents','users',key(s.user.uid),key(s.collection),key(id)].join('/');return {name,url:'https://firestore.googleapis.com/v1/'+name.split('/').map(encodeURIComponent).join('/'),sub:sub?key(sub):null,root:'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(s.project)+'/databases/(default)/documents'}}
+function unpack(v){if(!v||typeof v!=='object')fail('同期データが不正です。');if('stringValue'in v)return v.stringValue;if('integerValue'in v){const n=Number(v.integerValue);if(!Number.isSafeInteger(n))fail('同期データの数値が不正です。');return n}if('doubleValue'in v){if(!Number.isFinite(v.doubleValue))fail('同期データの数値が不正です。');return v.doubleValue}if('booleanValue'in v)return v.booleanValue;if('nullValue'in v)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(unpack);if(v.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[key(k),unpack(x)]));fail('未対応の同期データ形式です。')}
+function value(v){if(v===null)return{nullValue:null};if(typeof v==='string')return{stringValue:v};if(typeof v==='boolean')return{booleanValue:v};if(Number.isSafeInteger(v))return{integerValue:String(v)};if(typeof v==='number'&&Number.isFinite(v))return{doubleValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(value)}};if(B.obj(v))return{mapValue:{fields:fields(v)}};fail('同期データの形式が不正です。')}
+function fields(v){return Object.fromEntries(Object.entries(v).map(([k,x])=>[key(k),value(x)]))}
+function decode(d,name){if(!d||d.name!==name||typeof d.updateTime!=='string'||!d.updateTime||!B.obj(d.fields))fail('同期先の版情報が不正です。');return {name,stamp:d.updateTime,data:Object.fromEntries(Object.entries(d.fields).map(([k,x])=>[key(k),unpack(x)]))}}
+async function request(s,url,method='GET',body){valid(s);const token=await s.user.getIdToken();valid(s);const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);try{const headers={Authorization:'Bearer '+token};if(body)headers['Content-Type']='application/json';const r=await fetch(url,{method,headers,body,cache:'no-store',signal:c.signal});valid(s);if(method==='GET'&&r.status===404)return null;if(!r.ok){const e=await r.json().catch(()=>({}));valid(s);if(method==='POST'&&(['FAILED_PRECONDITION','ABORTED','ALREADY_EXISTS','NOT_FOUND'].includes(e.error?.status)||[409,412].includes(r.status)))return false;fail('同期先の操作に失敗しました（'+r.status+'）',r.status===403?'permission-denied':r.status===429?'resource-exhausted':'unavailable')}const x=await r.json();valid(s);return x}finally{clearTimeout(timer)}}
+async function read(s,id,sub){const p=path(s,id,sub);const first=await request(s,p.url), parent=first?decode(first,p.name):null;const children={},versions={};
+ if(sub){let page='',seen=new Set();do{if(seen.has(page))fail('同期データの一覧が不正です。');seen.add(page);const a=await request(s,p.url+'/'+encodeURIComponent(sub)+'?pageSize=300'+(page?'&pageToken='+encodeURIComponent(page):''));if(a){for(const d of a.documents||[]){const prefix=p.name+'/'+sub+'/',name=d.name;if(typeof name!=='string'||!name.startsWith(prefix))fail('同期先のパスが不正です。');const k=key(name.slice(prefix.length));if(Object.hasOwn(children,k))fail('同期データのIDが重複しています。');const x=decode(d,name);children[k]=x.data;versions[k]=x;if(Object.keys(children).length>450)fail('同期データの分割数が上限を超えました。')}page=a.nextPageToken||''}else page=''}while(page);
+  const second=await request(s,p.url),check=second?decode(second,p.name):null;if((parent?.stamp||null)!==(check?.stamp||null))fail('同期中にサーバーの版が変更されました。','retry');
+ }
+ if(!parent){if(Object.keys(children).length)fail('親データのない分割データが存在します。');return null}
+ if(parent.data.syncHash!=null&&parent.data.syncHash!==await hash(children))fail('親データと分割データの版が一致しません。');
+ valid(s);return {parent:parent.data,parentVersion:parent,children,versions,fp:await hash([parent.data,children])};
+}
+async function target(parent,children={}){const p={...B.clone(parent),syncHash:await hash(children),syncOp:B.random()};return {parent:p,children:B.clone(children),fp:await hash([p,children])}}
+async function commit(s,id,sub,before,t){const p=path(s,id,sub),writes=[],pre=x=>x?{updateTime:x.stamp}:{exists:false};
+ if(sub){const prev=before?.children||{};for(const k of Object.keys(t.children)){key(k);if(!Object.hasOwn(prev,k)||!equal(prev[k],t.children[k]))writes.push({update:{name:p.name+'/'+sub+'/'+k,fields:fields(t.children[k])},currentDocument:pre(before?.versions[k])})}for(const k of Object.keys(prev))if(!Object.hasOwn(t.children,k))writes.push({delete:before.versions[k].name,currentDocument:pre(before.versions[k])})}
+ else if(Object.keys(t.children).length)fail('同期先の分割情報が不正です。');
+ writes.push({update:{name:p.name,fields:fields(t.parent)},currentDocument:pre(before?.parentVersion)});
+ if(writes.length>450)fail('同期データの分割数が上限を超えました。');const body=JSON.stringify({writes});if(new TextEncoder().encode(body).length>8*1024*1024)fail('一括同期の容量上限を超えました。');
+ valid(s);const r=await request(s,p.root+':commit','POST',body);return r!==false;
+}
+function parts(s,size){const arr=[...s],out={};for(let i=0;i<arr.length;i+=size)out[String(i/size)]={text:arr.slice(i,i+size).join('')};if(!arr.length)out['0']={text:''};return out}
+function readParts(r){const n=r.parent.parts;if(!Number.isSafeInteger(n)||n<1||n>450||Object.keys(r.children).length!==n)fail('原稿の分割データが不足しています。');return Array.from({length:n},(_,i)=>{const p=r.children[String(i)];if(!p||typeof p.text!=='string')fail('原稿の分割データが不正です。');return p.text}).join('')}
+function confirmed(r,m){return !!r&&m?.syncPending?.fp===r.fp&&m.syncPending.op===r.parent.syncOp}
+function baseMatches(r,m){return r?!!m?.syncFP&&m.syncFP===r.fp:!m?.syncFP&&!m?.remoteAt&&!m?.base}
+g.AtomicSyncV1={hash,equal,valid,read,target,commit,parts,readParts,confirmed,baseMatches,fail};
+})(globalThis);
+
 
 </script>
 <style>
@@ -1688,130 +1728,174 @@ function loadRec(r){
 /* 編集のたびに呼ぶ：少し待って端末内に保存し、その後で同期を予約する */
 let localT=0, caretT=0, pushT=0;
 function markDirty(){ editVersion++; localPending=true; saveErr=saveErr==='local'?null:saveErr; clearTimeout(localT); localT=setTimeout(saveLocalNow,400); updateSave(); }
-async function saveLocalNow(){
-  clearTimeout(localT); if(!curId||!localPending) return;
-  localPending=false;
-  const prev=recs.get(curId)||{remoteAt:0};
-  const r=Object.assign({},prev,editorRec(),{updatedAt:Date.now(),dirty:true,deleted:false,sample:false});
-  recs.set(curId,r);
-  try{ await idbPut(r); if(saveErr==='local')saveErr=null; }catch(e){ saveErr='local'; localPending=true; }
-  updateSave(); schedulePush(5000);
+let localTail=Promise.resolve(),savingLocal=0;
+function saveLocalNow(){
+ clearTimeout(localT);
+ const task=localTail.catch(()=>{}).then(async()=>{
+  if(!curId||!localPending)return saveErr!=='local';
+  if(!idb){saveErr='local';updateSave();return false}
+  const id=curId,seq=editVersion,prev=recs.get(id)||{remoteAt:0};
+  const r=Object.assign({},prev,editorRec(),{updatedAt:Math.max(Date.now(),(prev.updatedAt||0)+1),dirty:true,deleted:false,sample:false});
+  savingLocal++;updateSave();
+  try{
+   await idbPut(r);recs.set(id,r);
+   if(curId===id&&editVersion===seq)localPending=false;
+   if(saveErr==='local')saveErr=null;
+   schedulePush(5000);return !localPending;
+  }catch(e){saveErr='local';localPending=true;return false}
+  finally{savingLocal--;updateSave();if(localPending&&saveErr!=='local'){clearTimeout(localT);localT=setTimeout(saveLocalNow,400)}}
+ });
+ localTail=task;return task;
 }
+async function requireSaved(){
+ while(localPending||savingLocal){await saveLocalNow();if(saveErr==='local')throw Error('端末に保存できません。')}
+ await localTail;if(!idb||saveErr==='local')throw Error('端末に保存できません。');
+}
+
 /* カーソル位置だけの変化は同期せず、端末内に記録するだけ */
 function saveCache(){
   clearTimeout(caretT);
-  caretT=setTimeout(()=>{ const r=recs.get(curId); if(r&&r.c!==caret&&!localPending){ r.c=caret; idbPut(r).catch(()=>{}); } },1500);
+  caretT=setTimeout(()=>{ const r=recs.get(curId); if(r&&r.c!==caret&&!localPending&&!savingLocal&&!pushing&&!V.busy){ const next={...r,c:caret}; idbPut(next).then(()=>{if(recs.get(r.id)===r)recs.set(r.id,next)}).catch(()=>{}); } },1500);
 }
 
 /* ---------- 同期（Firebase） ---------- */
+const SYNC_COLLECTION='docs';
 function schedulePush(ms){ clearTimeout(pushT); if(mode==='online') pushT=setTimeout(pushAll,ms||0); }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
-async function pushAll(){
-  clearTimeout(pushT);
-  if(mode!=='online'||pushing) return;
-  if(V.busy||BAK.runLocked.busy){schedulePush(1000);return;}
-  if(!navigator.onLine){ mode='offline'; updateSave(); return; }
-  pushing=true; updateSave();
-  try{
-    if(localPending) await saveLocalNow();
-    if(saveErr==='local')throw Object.assign(Error('端末保存に失敗'),{code:'local'});
-    for(const r of [...recs.values()]) if(r.dirty&&!r.sample) await pushOne(r);
-    lastSync=Date.now(); saveErr=null;
-  }catch(e){ saveErr=(e&&e.code)||'error'; setTimeout(()=>schedulePush(0),20000); }
-  pushing=false; updateSave(); refreshPanel();
+const AS=AtomicSyncV1;
+let authGeneration=0,authKnown=false,remoteWorking=false;const remoteErrors=new Map();
+function syncSession(){
+ const who=uid,user=auth&&auth.currentUser,gen=authGeneration;
+ return {project:CFG?.projectId,user,collection:SYNC_COLLECTION,valid:()=>!!who&&uid===who&&auth?.currentUser===user&&authGeneration===gen&&user?.uid===who&&mode==='online'};
+}
+function sessionCheck(s){if(s)AS.valid(s)}
+function parentOf(r,parts,ver){
+ return {title:r.title||'',types:r.y||'',pids:r.p||'',notes:r.n||{},caret:r.c||0,
+  memos:r.m||{},cover:!!r.cv,
+  chars:countChars([...(r.d||'')]),parts:Object.keys(parts).length,updatedAt:ver,deleted:false,device:DEVICE()};
+}
+function comparable(r){const x=backupDoc(r);delete x.id;delete x.updatedAt;return x}
+function cloudRecord(id,remote){
+ const R=remote.parent,d=AS.readParts(remote);
+ if(!Number.isSafeInteger(R.updatedAt)||R.updatedAt<0)AS.fail('同期原稿の版が不正です。');
+ const r={id,title:R.title||'',d,y:R.types||'',p:R.pids||'',n:R.notes||{},c:R.caret||0,m:R.memos||{},cv:!!R.cover,
+  updatedAt:R.updatedAt,dirty:false,remoteAt:R.updatedAt,rparts:R.parts,deleted:false,syncFP:remote.fp};
+ backupDoc(r);return r;
+}
+function rememberRemote(id,remote){
+ if(remote&&!remote.parent.deleted)sentParts.set(id,Object.keys(remote.children).sort((a,b)=>+a-+b).map(k=>remote.children[k].text));
+ else sentParts.delete(id);
+}
+async function putLocalRecord(r){await idbPut(r);recs.set(r.id,r)}
+async function acknowledge(id,remote,s){
+ sessionCheck(s);await requireSaved();sessionCheck(s);
+ const cur=recs.get(id);if(!cur||cur.deleted)return;
+ const full=cloudRecord(id,remote);
+ const next={...cur,remoteAt:full.remoteAt,rparts:full.rparts,syncFP:remote.fp,dirty:!AS.equal(comparable(cur),comparable(full))};
+ delete next.syncPending;await putLocalRecord(next);rememberRemote(id,remote);sessionCheck(s);
+}
+async function conflictCopy(r,remote){
+ const fp=await AS.hash([comparable(r),remote?.fp||'absent']);
+ let id=await BAK.alias(BAK_APP,'sync-conflict',r.id,fp);
+ const copy={...r,id,title:(r.title||'無題')+'（競合版）',dirty:true,remoteAt:0,rparts:0,updatedAt:Date.now(),deleted:false,sample:false};
+ delete copy.syncFP;delete copy.syncPending;delete copy.deleteFingerprint;
+ if(recs.has(id)){if(AS.equal(comparable(recs.get(id)),comparable(copy)))return;id=newId();copy.id=id}
+ await putLocalRecord(copy);toast('競合版を保存しました。元の原稿も残します。');schedulePush(1000);
+}
+async function applyRemoteInner(id,remote,s){
+ sessionCheck(s);await requireSaved();sessionCheck(s);
+ const L=recs.get(id);
+ if(remote&&!remote.parent.deleted){
+  const full=cloudRecord(id,remote);
+  if(L&&!L.deleted&&(AS.confirmed(remote,L)||AS.equal(comparable(L),comparable(full)))){await acknowledge(id,remote,s);return}
+  if(L?.syncFP===remote.fp)return;
+  if(L?.deleted)return; // Pending deletion checks its precise base in pushOne.
+  if(L){await histSave(L,'remote');sessionCheck(s);if(L.dirty)await conflictCopy(L,remote);sessionCheck(s);histWarnCut(countChars([...(L.d||'')]),countChars([...(full.d||'')]),full.title)}
+  await putLocalRecord(full);rememberRemote(id,remote);sessionCheck(s);
+  if(id===curId){const c=caret;loadRec(full);caret=Math.min(c,doc.length);render()}
+  else{const cr=recs.get(curId);if(cr&&cr.sample&&!localPending){await idbDel(cr.id);recs.delete(cr.id);loadRec(full);render()}}
+  return;
+ }
+ if(!L||L.sample||L.deleted||(!remote&&!L.remoteAt&&!L.syncFP))return;
+ await V.stageDelete(histRow(L,'deleted'),backupDoc(L),true);sessionCheck(s);
+ if(L.dirty)await conflictCopy(L,remote);sessionCheck(s);
+ await idbDel(id);recs.delete(id);sentParts.delete(id);sessionCheck(s);
+ if(id===curId){const next=liveList()[0];if(next){loadRec(next);render()}else await newDoc()}
+ toast('別の端末で削除された原稿をゴミ箱に移しました');
+}
+async function syncRemote(id,s=syncSession()){
+ while(V.busy||BAK.runLocked.busy||pushing||remoteWorking)await new Promise(r=>setTimeout(r,100));
+ AS.valid(s);remoteWorking=true;
+ try{const remote=await AS.read(s,id,'parts');AS.valid(s);await V.lock(()=>applyRemoteInner(id,remote,s));remoteErrors.delete(id)}
+ catch(e){if(s.valid())remoteErrors.set(id,e);throw e}finally{remoteWorking=false}
 }
 async function pushOne(r){
-  const ver=r.updatedAt, base=FB.doc(fdb,'users',uid,'docs',r.id);
-  if(r.deleted){
-    const who=uid,user=auth&&auth.currentUser;
-    const outcome=await HistoryV2.conditionalDelete({project:CFG.projectId,user,collection:'docs',id:r.id,revision:r.remoteAt,revField:'updatedAt',sub:'parts',expected:r.deleteFingerprint,marker:{deleted:true,updatedAt:ver,title:r.title||'',parts:0},stillValid:()=>uid===who&&recs.get(r.id)===r,selectChild:x=>x.text||''});
-    if(outcome==='conflict'){
-      const snap=await FB.getDoc(base);if(snap.exists()&&!snap.data().deleted){const full=await fetchRemote(r.id,snap.data());await idbPut(full);recs.set(r.id,full);toast('別の端末の更新があるため、同期先の削除を見送りました。ゴミ箱には元の版が残っています。');return}
-    }
-    await idbDel(r.id);recs.delete(r.id);sentParts.delete(r.id);return;
+ const s=syncSession(),id=r.id;
+ AS.valid(s);let before=await AS.read(s,id,'parts');
+ AS.valid(s);
+ // Reconcile the server's actual data while UI changes are blocked.
+ let target=null;
+ await V.lock(async()=>{
+  await requireSaved();AS.valid(s);
+  const cur=recs.get(id);if(!cur||!cur.dirty||cur.sample)return;
+  if(cur.deleted){
+   if(!before||before.parent.deleted){await idbDel(id);recs.delete(id);sentParts.delete(id);return}
+   const full=cloudRecord(id,before);
+   const baseOK=AS.confirmed(before,cur)||AS.baseMatches(before,cur)||(!cur.syncFP&&cur.remoteAt===full.remoteAt&&AS.equal(comparable(cur),comparable(full)));
+   if(!baseOK){await putLocalRecord(full);rememberRemote(id,before);toast('別の端末の更新があるため、削除を見送りました。ゴミ箱には元の版が残っています。');return}
+   target=await AS.target({deleted:true,updatedAt:Math.max(Date.now(),full.remoteAt+1),title:cur.title||'',parts:0},{});
+  }else{
+   if(before&&!before.parent.deleted){
+    const full=cloudRecord(id,before);
+    if(AS.confirmed(before,cur)||AS.equal(comparable(cur),comparable(full))){await acknowledge(id,before,s);return}
+   }
+   if(!AS.baseMatches(before,cur)){
+    await applyRemoteInner(id,before,s);return;
+   }
+   const parts=AS.parts(cur.d||'',PART),ver=Math.max(cur.updatedAt||0,Date.now(),(before?.parent.updatedAt||0)+1);
+   target=await AS.target(parentOf(cur,parts,ver),parts);
   }
-  const arr=[...(r.d||'')], parts=[];
-  for(let k=0;k<arr.length;k+=PART) parts.push(arr.slice(k,k+PART).join('')); if(!parts.length) parts.push('');
-  const sent=sentParts.get(r.id)||[];
-  for(let k=0;k<parts.length;k++) if(sent[k]!==parts[k]) await withTimeout(FB.setDoc(FB.doc(fdb,'users',uid,'docs',r.id,'parts',String(k)),{text:parts[k]}),30000);
-  for(let k=parts.length;k<(r.rparts||0);k++) await withTimeout(FB.deleteDoc(FB.doc(fdb,'users',uid,'docs',r.id,'parts',String(k))),30000);
-  await withTimeout(FB.setDoc(base,{title:r.title||'',types:r.y||'',pids:r.p||'',memos:r.m||{},notes:r.n||{},cover:!!r.cv,caret:r.c||0,
-    chars:countChars(arr),parts:parts.length,updatedAt:ver,deleted:false,device:DEVICE()}),30000);
-  sentParts.set(r.id,parts);
-  const cur=recs.get(r.id); if(!cur) return;
-  cur.rparts=parts.length; cur.remoteAt=ver;
-  if(cur.updatedAt===ver) cur.dirty=false;   /* 送っている間に書き足された分は、次の同期で送る */
-  await idbPut(cur);
+  const next={...cur,syncPending:{op:target.parent.syncOp,fp:target.fp}};
+  AS.valid(s);await putLocalRecord(next);AS.valid(s);
+ },{allowSync:true});
+ if(!target)return;
+ const ok=await AS.commit(s,id,'parts',before,target);AS.valid(s);
+ if(!ok)throw Object.assign(Error('別端末で更新されました。再確認します。'),{code:'conflict'});
+ // Read back the atomically published result; do not acknowledge a later edit.
+ const after=await AS.read(s,id,'parts');AS.valid(s);
+ if(!after||after.fp!==target.fp)throw Object.assign(Error('同期結果を再確認します。'),{code:'retry'});
+ await V.lock(async()=>{
+  await requireSaved();AS.valid(s);const cur=recs.get(id);
+  if(target.parent.deleted){if(cur?.deleted){await idbDel(id);recs.delete(id);sentParts.delete(id)}}
+  else await acknowledge(id,after,s);
+ },{allowSync:true});
 }
-async function fetchRemote(id,R){
-  const n=R.parts||0;
-  const ps=await Promise.all(Array.from({length:n},(_,k)=>FB.getDoc(FB.doc(fdb,'users',uid,'docs',id,'parts',String(k)))));
-  if(ps.some(s=>!s.exists()))throw Error('同期原稿の一部を取得できません。');
-  const parts=ps.map(s=>((s.data()||{}).text||''));
-  sentParts.set(id,parts);
-  return {id,title:R.title||'',d:parts.join(''),y:R.types||'',p:R.pids||'',m:R.memos||{},n:R.notes||{},cv:!!R.cover,c:R.caret||0,
-    updatedAt:R.updatedAt||0,dirty:false,remoteAt:R.updatedAt||0,rparts:n,deleted:false};
+async function pushAll(){
+ clearTimeout(pushT);if(mode!=='online'||pushing)return false;
+ if(V.busy||BAK.runLocked.busy||remoteWorking){schedulePush(1000);return false}
+ if(!navigator.onLine){mode='offline';updateSave();return false}
+ pushing=true;updateSave();const s=syncSession();
+ try{
+  await requireSaved();AS.valid(s);
+  for(const r of [...recs.values()])if(r.dirty&&!r.sample){AS.valid(s);await pushOne(r)}
+  AS.valid(s);if(saveErr!=='local')saveErr=null;
+  if(!localPending&&![...recs.values()].some(r=>r.dirty&&!r.sample))lastSync=Date.now();
+  return !localPending&&!remoteErrors.size&&![...recs.values()].some(r=>r.dirty&&!r.sample);
+ }catch(e){if(s.valid()){if(saveErr!=='local')saveErr=e?.code||'error';setTimeout(()=>schedulePush(0),20000)}return false}
+ finally{pushing=false;updateSave();refreshPanel()}
 }
 let remoteQueue=Promise.resolve();
 function onRemote(snap){
-  if(snap.metadata?.fromCache)return;
-  const incomingOwner=uid;const changes=snap.docChanges({includeMetadataChanges:true}).filter(ch=>ch.type!=='removed'&&!ch.doc.metadata.hasPendingWrites);
-  remoteQueue=remoteQueue.then(async()=>{
-    for(const ch of changes){ if(uid!==incomingOwner)break;try{ await applyRemote(ch.doc.id,ch.doc.data()); }catch(e){ saveErr=(e&&e.code)||'error'; } }
-    lastSync=Date.now(); updateSave(); refreshPanel();
-  });
-}
-async function applyRemote(id,R){
-  const who=uid;while(V.busy||BAK.runLocked.busy||pushing)await new Promise(r=>setTimeout(r,100));if(uid!==who)return;
-  return V.lock(()=>applyRemoteInner(id,R));
-}
-async function applyRemoteInner(id,R){
-  if(id===curId&&localPending)await vaultFlush();
-  const L=recs.get(id);
-  if(L&&(R.updatedAt||0)<=(L.remoteAt||0)) return;            /* すでに取り込み済み（自分が送った分を含む） */
-  if(R.deleted){
-    if(!L)return;
-    if(!L.deleted){
-      await V.stageDelete(histRow(L,'deleted'),backupDoc(L),true);
-      if(L.dirty){const mine={...L,id:newId(),title:(L.title||'無題')+'（'+DEVICE()+'で書いた版）',remoteAt:0,rparts:0,updatedAt:Date.now(),dirty:true,deleted:false,sample:false};await idbPut(mine);recs.set(mine.id,mine)}
-    }
-    await idbDel(id);recs.delete(id);
-    if(id===curId){const next=liveList()[0];if(next){loadRec(next);render()}else await newDoc();toast('別の端末で削除された原稿をゴミ箱に移しました')}
-    return;
-  }
-  const editingHere=id===curId&&localPending;
-  if(!L||(!L.dirty&&!editingHere)){
-    const full=await fetchRemote(id,R);
-    if(L&&L.deleted) return;
-    if(L){ await histSave(L,'remote'); histWarnCut(countChars([...(L.d||'')]),countChars([...(full.d||'')]),full.title); }
-    await idbPut(full); recs.set(id,full);
-    if(id===curId){ const c=caret; loadRec(full); caret=Math.min(c,doc.length); render(); toast('別の端末での変更を読み込みました'); }
-    else{
-      /* 初めてログインした端末で、手を入れていないサンプル原稿を開いているなら、届いた原稿に切り替える */
-      const cr=recs.get(curId);
-      if(cr&&cr.sample&&!localPending){ recs.delete(cr.id); await idbDel(cr.id); loadRec(liveList()[0]); render(); }
-    }
-    return;
-  }
-  /* 両方の端末で書き換えられていた：サーバーにある版（もう一方の端末の版）を元の原稿として残し、
-     この端末で書き換えた版は「（iPadで書いた版）」などの別の原稿にする。もう一方の端末の原稿は上書きしない */
-  if(id===curId&&localPending) await saveLocalNow();
-  await histSave(recs.get(id)||L,'remote');
-  const mine=Object.assign({},recs.get(id)||L), copyId=newId();
-  Object.assign(mine,{id:copyId,title:(mine.title||'無題')+'（'+DEVICE()+'で書いた版）',dirty:true,remoteAt:0,rparts:0,updatedAt:Date.now(),deleted:false,sample:false});
-  await idbPut(mine); recs.set(copyId,mine);
-  const full=await fetchRemote(id,R);
-  await idbPut(full); recs.set(id,full);
-  if(id===curId){ const c=caret; loadRec(full); caret=Math.min(c,doc.length); render(); }
-  toast('別の端末で新しく書かれた版を読み込みました。この端末で書き換えた分は「（'+DEVICE()+'で書いた版）」として残しています');
-  schedulePush(1000);
+ if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)return;
+ const s=syncSession(),changes=snap.docChanges({includeMetadataChanges:true}).filter(ch=>!ch.doc.metadata?.hasPendingWrites);
+ remoteQueue=remoteQueue.catch(()=>{}).then(async()=>{for(const ch of changes){if(!s.valid())return;await syncRemote(ch.doc.id,s)}if(s.valid()&&!localPending&&![...recs.values()].some(r=>r.dirty&&!r.sample))lastSync=Date.now()}).catch(e=>{if(s.valid()&&saveErr!=='local')saveErr=e?.code||'error'}).finally(()=>{updateSave();refreshPanel()});
 }
 function startSync(){
-  mode=navigator.onLine?'online':'offline'; updateSave();
-  if(unsubRemote) unsubRemote();
-  unsubRemote=FB.onSnapshot(FB.collection(fdb,'users',uid,'docs'),{includeMetadataChanges:true},onRemote,err=>{ saveErr=err&&err.code||'error'; updateSave(); });
-  checkLatest().then(()=>schedulePush(500));
+ mode=navigator.onLine?'online':'offline';updateSave();if(unsubRemote)unsubRemote();
+ unsubRemote=FB.onSnapshot(FB.collection(fdb,'users',uid,SYNC_COLLECTION),{includeMetadataChanges:true},onRemote,err=>{if(saveErr!=='local')saveErr=err?.code||'error';updateSave()});
+ checkLatest().then(()=>schedulePush(500));
 }
+
 /* 起動時やアプリに戻ったときは、最新の版を確かめ終えるまで書けないようにする（古い版に書き足して上書きするのを防ぐ） */
 let syncWait=false, waitT=0, checking=false;
 function setWait(on){
@@ -1822,33 +1906,40 @@ function setWait(on){
   updateSave();
 }
 async function checkLatest(){
-  if(mode!=='online'||!uid||checking) return;
-  if(!navigator.onLine){ setWait(false); return; }
-  checking=true; setWait(true);
-  try{
-    const id=curId, s=await withTimeout(FB.getDoc(FB.doc(fdb,'users',uid,'docs',id)),6000);
-    if(s.exists()){
-      const R=s.data(), L=recs.get(id);
-      if(L&&(R.updatedAt||0)>(L.remoteAt||0)){ remoteQueue=remoteQueue.then(()=>applyRemote(id,R)); await remoteQueue; }
-    }
-  }catch(e){}
-  checking=false; setWait(false);
+ if(mode!=='online'||!uid||checking||!navigator.onLine)return;
+ checking=true;setWait(true);const s=syncSession(),id=curId;
+ try{if(id)await syncRemote(id,s)}catch(e){if(s.valid()&&saveErr!=='local')saveErr=e?.code||'error'}
+ finally{checking=false;setWait(false)}
 }
+
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkLatest(); });
 function stopSync(){ if(unsubRemote){ unsubRemote(); unsubRemote=null; } clearTimeout(pushT); }
-function initFirebase(){
-  if(!CFG||!window.FB){ mode='local'; updateSave(); return; }
-  try{
-    fbApp=FB.initializeApp(CFG); auth=FB.getAuth(fbApp); fdb=FB.getFirestore(fbApp);
-    mode='signedout'; if(navigator.onLine) setWait(true);
-    FB.onAuthStateChanged(auth,async u=>{
-      if(u){ if(!BackupV1.claimOwner('hongaki',u.uid,u.email,[...recs.values()].some(r=>!r.sample&&!r.deleted)||await V.hasData())){uid=null;userEmail='';stopSync();mode='signedout';setWait(false);toast('端末データと異なるアカウントへの同期を開始しません。');FB.signOut(auth).catch(()=>{});return;} uid=u.uid; userEmail=u.email||''; startSync(); $('docsPanel').hidden=true; }   /* ログインのボックスを開いていたら閉じる（Version 1.73） */
-      else { uid=null; userEmail=''; stopSync(); mode='signedout'; setWait(false); }
-      refreshPanel();
-    });
-  }catch(e){ mode='local'; saveErr='config'; }
-  updateSave();
+function ownerLocked(){const owner=V.owner();return owner!=='local'&&(!authKnown||uid!==owner)}
+function updateOwnerLock(){
+ const locked=ownerLocked(),notice=$('syncOwnerLock');document.body.classList.toggle('sync-owner-locked',locked);
+ notice.hidden=!locked;$('syncOwnerMessage').textContent=!authKnown?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
+ $('syncOwnerLogin').hidden=!locked||!authKnown;
+ for(const e of document.body.children)if(e!==notice&&e.id!=='docsPanel'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName)){if(locked){if(!e.inert)e.dataset.ownerInert='1';e.inert=true}else if(e.dataset.ownerInert){e.inert=false;delete e.dataset.ownerInert}}
 }
+function initFirebase(){
+ updateOwnerLock();
+ if(!CFG||!window.FB){authKnown=true;mode='local';updateOwnerLock();updateSave();return}
+ try{
+  fbApp=FB.initializeApp(CFG);auth=FB.getAuth(fbApp);fdb=FB.getFirestore(fbApp);
+  mode='signedout';if(navigator.onLine)setWait(true);
+  FB.onAuthStateChanged(auth,async u=>{
+   const gen=++authGeneration;stopSync();uid=null;userEmail='';authKnown=false;updateOwnerLock();
+   const allowed=u&&BackupV1.claimOwner(BAK_APP,u.uid,u.email,[...recs.values()].some(r=>!r.sample&&!r.deleted)||await V.hasData());
+   if(gen!==authGeneration||auth.currentUser!==u)return;
+   authKnown=true;
+   if(allowed){uid=u.uid;userEmail=u.email||'';updateOwnerLock();$('docsPanel').hidden=true;render();startSync()}
+   else{mode='signedout';setWait(false);updateOwnerLock();if(u)FB.signOut(auth).catch(()=>{})}
+   refreshPanel();updateSave();
+  });
+ }catch(e){authKnown=true;mode='local';saveErr='config';updateOwnerLock()}
+ updateSave();
+}
+
 window.addEventListener('online',()=>{ if(uid){ mode='online'; updateSave(); checkLatest().then(()=>schedulePush(500)); } });
 window.addEventListener('offline',()=>{ if(uid){ mode='offline'; updateSave(); } });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ saveLocalNow().then(()=>schedulePush(0)); } });
@@ -1856,13 +1947,13 @@ window.addEventListener('pagehide',()=>{ saveLocalNow(); });
 
 /* ---------- 原稿の作成・切り替え・削除 ---------- */
 async function openDoc(id){
-  await saveLocalNow();
+  try{await requireSaved()}catch(e){toast(e.message);return}
   const r=recs.get(id); if(!r) return;
   loadRec(r); render(); window.scrollTo(0,0);
   histSave(HIST_CUR(),'open'); histMark();
 }
 async function newDoc(o){
-  await saveLocalNow();
+  try{await requireSaved()}catch(e){toast(e.message);return}
   const id=newId();
   setDoc({id,t:(o&&o.t)||'',d:(o&&o.d)||'',y:(o&&o.y)||['hashira'],c:0,pids:o&&o.pids,memos:o&&o.memos,cover:o&&o.cover,notes:o&&o.notes});
   recs.set(id,Object.assign(editorRec(),{updatedAt:Date.now(),dirty:true,remoteAt:0,rparts:0,deleted:false}));
@@ -1873,7 +1964,7 @@ async function deleteCurrent(){
  try{await V.lock(async()=>{
   await vaultFlush(); const r=recs.get(curId);if(!r||r.deleted)return;
   const entry=await V.stageDelete(histRow(r,'removed'),backupDoc(r),!!r.remoteAt||V.owner()!=='local');
-  if(r.remoteAt>0&&CFG){
+  if((r.remoteAt>0||r.syncPending)&&CFG){
    const parts=sentParts.get(r.id)||(!r.dirty?vaultParts(r.d):null);
    const tomb={...r,deleted:true,dirty:true,updatedAt:Date.now(),deleteFingerprint:parts?await HistoryV2.expectedPairs(parts.map((x,k)=>[String(k),x])):null};
    await idbPut(tomb);recs.set(r.id,tomb);
@@ -1888,12 +1979,13 @@ function updateSave(){
   let s='', k='ok';
   const waiting=[...recs.values()].some(r=>r.dirty&&!r.sample);
   if(saveErr==='local'){ s='端末に保存できません'; k='err'; }
+  else if(localPending||savingLocal) s='保存中…';
+  else if(!authKnown&&CFG) s='読み込み中…';
   else if(syncWait) s='最新の版を確認中…';
-  else if(localPending) s='保存中…';
   else if(mode==='local') s='端末に保存済み（同期なし）';
   else if(mode==='signedout') s='端末に保存済み・未ログイン';
   else if(mode==='offline') s=waiting?'端末に保存済み・同期待ち（オフライン）':'端末に保存済み（オフライン）';
-  else if(saveErr){ s='同期に失敗（再試行します）'; k='err'; }
+  else if(saveErr||remoteErrors.size){ s='同期に失敗（再試行します）'; k='err'; }
   else if(pushing) s='同期中…';
   else if(waiting) s='端末に保存済み・同期待ち';
   else s='同期済み';
@@ -3569,7 +3661,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.93.0', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.94.0', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -3578,7 +3670,7 @@ function backupDoc(x){
 }
 
 function vaultParts(d){const a=[...(d||'')],p=[];for(let i=0;i<a.length;i+=PART)p.push(a.slice(i,i+PART).join(''));return p.length?p:['']}
-async function vaultFlush(){await saveLocalNow();clearTimeout(caretT);if(!idb||saveErr==='local')throw Error('端末に保存できません。')}
+async function vaultFlush(){await requireSaved();clearTimeout(caretT)}
 async function vaultRestore(body,id){await vaultFlush();const r={...backupDoc({...body,id}),c:0,updatedAt:Date.now(),dirty:true,remoteAt:0,rparts:0,deleted:false,sample:false};await idbPut(r);recs.set(id,r);loadRec(r);render();refreshPanel();return id}
 async function vaultVersion(h,legacy=false){
  await vaultFlush();const current=recs.get(h.doc);
@@ -3648,10 +3740,11 @@ $('syForgot').addEventListener('click',async()=>{
   try{ await FB.sendPasswordResetEmail(auth,em); $('syMsg').textContent='パスワード再設定のメールを送りました'; }
   catch(e){ $('syMsg').textContent=authMsg(e); }
 });
-$('syNow').addEventListener('click',async()=>{ await saveLocalNow(); await pushAll(); renderList(); toast(saveErr?'同期できませんでした。しばらくしてからお試しください':'同期しました'); });
+$('syNow').addEventListener('click',async()=>{ const ok=await pushAll();renderList();toast(ok?'同期しました':'同期が完了していません。保存・同期状態をご確認ください'); });
 $('syLogout').addEventListener('click',async()=>{
-  await saveLocalNow(); await pushAll();
-  try{ await FB.signOut(auth); }catch(e){}
+  try{await requireSaved()}catch(e){toast(e.message);return}
+  if([...recs.values()].some(r=>r.dirty&&!r.sample)&&!confirm('未同期の原稿が端末に残ります。ログアウトしますか？'))return;
+  try{ await FB.signOut(auth); }catch(e){toast('ログアウトできませんでした');return}
   toast('ログアウトしました。原稿はこの端末に残っています');
 });
 
@@ -4258,7 +4351,9 @@ window.addEventListener('resize',()=>{ if(menuFor) closeMenu(); });
   $(c).addEventListener('click',()=>$(p).hidden=true);
   $(p).addEventListener('click',e=>{ if(e.target===$(p)) $(p).hidden=true; });
 });
-boot();
+$('syncOwnerLogin').onclick=()=>openSync();
+document.addEventListener('keydown',e=>{if(ownerLocked()&&!e.target.closest('#docsPanel,#syncOwnerLock')){e.preventDefault();e.stopImmediatePropagation()}},true);
+updateOwnerLock();boot();
 })();
 </script>
 </body>

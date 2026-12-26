@@ -1124,6 +1124,12 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <button id="bFocusOff" type="button" aria-label="集中モードを終える" title="集中モードを終える"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg></button>
 <div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button></div>
 <style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
+<style>.sync-details-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 14px}.sync-details-list dt{font-size:0.85em;opacity:.8}.sync-details-list dd{margin:0 0 8px;overflow-wrap:anywhere;font-weight:500}.sync-details-list dd:last-child{margin-bottom:0}</style><div class="scrim" id="syncDetails" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="syncDetailsTitle">
+  <div class="phead"><h2 id="syncDetailsTitle">同期の詳細</h2><button class="pclose" id="sync-detail-close" type="button" aria-label="閉じる">×</button></div>
+  <div class="pgroup"><dl class="sync-details-list" id="sync-details-list"><dt>今の状態</dt><dd id="sync-details-status" role="status"></dd><dt>最終同期確認（この端末）</dt><dd id="sync-last"></dd><dt>送信未確認</dt><dd id="sync-pending"></dd><dt>受信エラー</dt><dd id="sync-receive"></dd></dl><p class="small">原稿の内容が同期されます。履歴・ゴミ箱はこの端末のみです。</p><div class="cbtns"><button class="tbtn go" id="sync-detail-now" type="button">今すぐ同期</button></div></div>
+ </div>
+</div>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="docsTitle">
     <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -1201,7 +1207,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.95.0</span>
+  <span id="appVer">Hongaki Version 1.96.0</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1772,8 +1778,26 @@ let remoteReady=false,remotePending=0,remoteListenError=null,remoteRetryT=0,remo
 const remoteErrors=new Map();
 const RECEIVE_RETRY=20000;
 function receiveComplete(){return remoteReady&&!remotePending&&!remoteWorking&&!remoteListenError&&!remoteErrors.size}
-function syncComplete(){return mode==='online'&&receiveComplete()&&!saveErr&&!localPending&&!savingLocal&&![...recs.values()].some(r=>r.dirty&&!r.sample)}
-function confirmSync(){if(!pushing&&syncComplete())lastSync=Date.now()}
+const SYNC_STAMP_KEY='sync-confirmed-v1-Hongaki';
+let lastSyncRecord=null,manualSyncBusy=false,manualRequest=null;
+function currentSyncIdentity(){return authKnown&&uid&&auth?.currentUser?.uid===uid&&CFG?.projectId?{uid:uid,project:CFG.projectId}:null}
+function sameSyncIdentity(a,b){return !!a&&!!b&&a.uid===b.uid&&a.project===b.project}
+function lastSyncConfirmed(){
+ const who=currentSyncIdentity();if(!who)return 0;
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(SYNC_STAMP_KEY)||'null')}catch(e){}
+ return Math.max(...[saved,lastSyncRecord].map(x=>sameSyncIdentity(x,who)&&Number.isSafeInteger(x.at)&&x.at>0?x.at:0));
+}
+function syncLastText(){const at=lastSyncConfirmed();if(!at)return 'まだ確認されていません';const d=new Date(at),pad=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function syncPendingText(){return currentSyncIdentity()?pendingSyncCount()+'件（削除を含む）':'—'}
+function recordSync(){
+ lastSyncRecord={...currentSyncIdentity(),at:Date.now()};
+ try{localStorage.setItem(SYNC_STAMP_KEY,JSON.stringify(lastSyncRecord))}catch(e){}
+}
+let manualAwaitEpoch=-1;
+function pendingSyncCount(){return [...recs.values()].filter(r=>!r.sample&&(r.dirty||r.syncPending)).length}
+function syncReceiveText(){return currentSyncIdentity()?remoteErrors.size+'件'+(remoteListenError?'（接続エラーあり）':''):'—'}
+function syncComplete(){return mode==='online'&&receiveComplete()&&!saveErr&&!localPending&&!savingLocal&&!pendingSyncCount()}
+function confirmSync(s){if(s?.valid()&&currentSyncIdentity()&&!pushing&&syncComplete()){recordSync();lastSync=lastSyncRecord.at}}
 function syncSession(){
  const who=uid,user=auth&&auth.currentUser,gen=authGeneration,epoch=syncEpoch;
  return {project:CFG?.projectId,user,collection:SYNC_COLLECTION,valid:()=>!!who&&uid===who&&auth?.currentUser===user&&authGeneration===gen&&syncEpoch===epoch&&user?.uid===who&&mode==='online'};
@@ -1838,7 +1862,7 @@ async function syncRemote(id,s=syncSession()){
  AS.valid(s);remoteWorking=true;updateSave();
  try{const remote=await AS.read(s,id,'parts');AS.valid(s);await V.lock(()=>applyRemoteInner(id,remote,s));AS.valid(s);remoteErrors.delete(id)}
  catch(e){if(s.valid()){remoteErrors.set(id,e);retryRemote(s)}throw e}
- finally{remoteWorking=false;if(s.valid())confirmSync();updateSave()}
+ finally{remoteWorking=false;if(s.valid())confirmSync(s);updateSave()}
 }
 async function pushOne(r){
  const s=syncSession(),id=r.id;
@@ -1885,14 +1909,14 @@ async function pushAll(){
  clearTimeout(pushT);if(mode!=='online'||pushing)return false;
  if(V.busy||BAK.runLocked.busy||remoteWorking||remotePending){schedulePush(1000);return false}
  if(!navigator.onLine){mode='offline';stopSync();updateSave();return false}
- pushing=true;updateSave();const s=syncSession();
+ pushing=true;updateSave();const s=syncSession();let confirmed=false;
  try{
   await requireSaved();AS.valid(s);
-  for(const r of [...recs.values()])if(r.dirty&&!r.sample){AS.valid(s);await pushOne(r)}
+  for(const r of [...recs.values()])if(r.dirty&&!r.sample){AS.valid(s);await pushOne(r);confirmed=true}
   AS.valid(s);if(saveErr!=='local')saveErr=null;
   return syncComplete();
  }catch(e){if(s.valid()){if(saveErr!=='local')saveErr=e?.code||'error';setTimeout(()=>{if(s.valid())schedulePush(0)},20000)}return false}
- finally{pushing=false;if(s.valid())confirmSync();updateSave();refreshPanel()}
+ finally{pushing=false;if(confirmed&&s.valid())confirmSync(s);updateSave();refreshPanel()}
 }
 /* Server snapshots are authoritative only after excluding cache/pending writes.
    Track queued work immediately, retry failed IDs even without a new notification,
@@ -1923,7 +1947,14 @@ function enqueueRemote(s,ids,fullIds=null){
  };
  remoteQueue=remoteQueue.catch(()=>{}).then(run).finally(()=>{
   if(!s.valid())return;
-  remotePending--;retryRemote(s);confirmSync();updateSave();refreshPanel();
+  remotePending--;retryRemote(s);
+  // A manual recheck is considered complete only after an authoritative snapshot.
+  if(manualAwaitEpoch===syncEpoch&&receiveComplete()){
+   manualAwaitEpoch=-1;
+   if(!pendingSyncCount()&&saveErr&&saveErr!=='local')saveErr=null;
+   if(pendingSyncCount())schedulePush(0);
+  }
+  confirmSync(s);updateSave();refreshPanel();
  });
  return remoteQueue;
 }
@@ -1936,8 +1967,8 @@ function onRemote(snap,s=syncSession()){
  remoteReady=true;remoteListenError=null;
  return enqueueRemote(s,ids,first?new Set(ids):null);
 }
-function startSync(){
- stopSync();mode=navigator.onLine?'online':'offline';updateSave();
+function startSync(manual=false){
+ stopSync();if(manual)manualAwaitEpoch=syncEpoch;mode=navigator.onLine?'online':'offline';updateSave();
  if(mode!=='online')return;
  const s=syncSession();
  const failed=err=>{
@@ -1947,7 +1978,7 @@ function startSync(){
  };
  try{unsubRemote=FB.onSnapshot(FB.collection(fdb,'users',uid,SYNC_COLLECTION),{includeMetadataChanges:true},snap=>onRemote(snap,s),failed)}
  catch(e){failed(e)}
- checkLatest().then(()=>{if(s.valid())schedulePush(500)});
+ if(!manual)checkLatest().then(()=>{if(s.valid())schedulePush(500)});
 }
 
 /* 起動時やアプリに戻ったときは、最新の版を確かめ終えるまで書けないようにする（古い版に書き足して上書きするのを防ぐ） */
@@ -1968,7 +1999,7 @@ async function checkLatest(){
 
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkLatest(); });
 function stopSync(){
- syncEpoch++;if(unsubRemote){unsubRemote();unsubRemote=null}
+ syncEpoch++;manualAwaitEpoch=-1;if(unsubRemote){unsubRemote();unsubRemote=null}
  clearTimeout(pushT);clearTimeout(remoteRetryT);clearTimeout(remoteReconnectT);remoteRetryT=remoteReconnectT=0;
  remoteReady=false;remotePending=0;remoteListenError=null;remoteErrors.clear();
 }
@@ -2035,7 +2066,7 @@ async function deleteCurrent(){
 function updateSave(){
   const el=$('sSave'); if(!el) return;
   let s='', k='ok';
-  const waiting=[...recs.values()].some(r=>r.dirty&&!r.sample);
+  const waiting=pendingSyncCount()>0;
   if(saveErr==='local'){ s='端末に保存できません'; k='err'; }
   else if(localPending||savingLocal) s='保存中…';
   else if(!authKnown&&CFG) s='読み込み中…';
@@ -2054,6 +2085,7 @@ function updateSave(){
   const m=$('syncMark');
   if(m){ const st=k==='err'?'err':(s==='同期済み'?'done':/同期なし|未ログイン|オフライン/.test(s)?'off':'busy');
     m.dataset.st=st; m.title=s; m.setAttribute('aria-label',s); }
+  paintSyncDetails(s);
 }
 
 /* ---------- layout ---------- */
@@ -3232,7 +3264,7 @@ const prepMenu=async()=>{ try{ await saveLocalNow(); }catch(e){} };
 /* 「その他」メニューの同期の行：設定なし→「同期…」、未ログイン→「ログイン…」、ログイン中→「今すぐ同期」「ログアウト」（Version 1.71） */
 const syncRows=()=>!CFG?[{open:openSync,label:'同期…',hint:'同期なし'}]
   :!uid?[{open:openSync,label:'ログイン…'}]
-  :[{act:'syNow',label:'今すぐ同期',hint:lastSync?fmtShort(lastSync)+' に同期済み':'まだ同期していません'},{act:'syLogout',label:'ログアウト',hint:userEmail||''}];
+  :[{open:openSyncDetails,label:'同期の詳細…',hint:$('sSave').textContent},{act:'syNow',label:'今すぐ同期'},{act:'syLogout',label:'ログアウト',hint:userEmail||''}];
 function closeDP(){ ['docsPanel','manPanel','delPanel','helpPanel'].forEach(id=>$(id).hidden=true); }
 $('mpClose').addEventListener('click',()=>$('manPanel').hidden=true);
 $('manPanel').addEventListener('click',e=>{ if(e.target===$('manPanel')) $('manPanel').hidden=true; });
@@ -3722,7 +3754,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.95.0', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.96.0', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -3826,7 +3858,37 @@ $('syForgot').addEventListener('click',async()=>{
   try{ await FB.sendPasswordResetEmail(auth,em); $('syMsg').textContent='パスワード再設定のメールを送りました'; }
   catch(e){ $('syMsg').textContent=authMsg(e); }
 });
-$('syNow').addEventListener('click',async()=>{ const ok=await pushAll();renderList();toast(ok?'同期しました':'同期が完了していません。保存・同期状態をご確認ください'); });
+function paintSyncDetails(status){
+ const panel=document.getElementById('sync-details-list');if(!panel||panel.nodeType!==1)return;
+ if(!currentSyncIdentity()){document.getElementById('syncDetails').hidden=true;return}
+ for(const [id,value] of [['sync-details-status',status],['sync-last',syncLastText()],['sync-pending',syncPendingText()],['sync-receive',syncReceiveText()]]){
+  const el=document.getElementById(id);if(el)el.textContent=value;
+ }
+ const b=document.getElementById('sync-detail-now');if(b)b.disabled=manualSyncBusy;
+}
+function openSyncDetails(){
+ if(ownerLocked()||!currentSyncIdentity())return;
+ ta.blur();$('syncDetails').hidden=false;updateSave();$('sync-detail-close').focus();
+}
+$('sync-detail-close').addEventListener('click',()=>$('syncDetails').hidden=true);
+$('syncDetails').addEventListener('click',e=>{if(e.target===$('syncDetails'))$('syncDetails').hidden=true});
+$('syncDetails').addEventListener('keydown',e=>{if(e.key==='Escape'){$('syncDetails').hidden=true;e.stopPropagation()}});
+$('sync-detail-now').addEventListener('click',()=>syncNow());
+async function syncNow(){
+ if(ownerLocked()||!currentSyncIdentity()){toast('ログインしてから同期してください。');return}
+ if(!navigator.onLine||mode==='offline'){toast('オフラインのため同期できません。');return}
+ if(mode!=='online'){toast('ログインしてから同期してください。');return}
+ if(manualRequest&&sameSyncIdentity(manualRequest,currentSyncIdentity())&&!remoteReady&&!remoteListenError&&Date.now()-manualRequest.at<3000){toast('最新の版を確認中です。');return}
+ if(manualSyncBusy||pushing||remoteWorking||remotePending||checking||V.busy||BAK.runLocked.busy){toast('同期・保存処理中です。状態をご確認ください。');return}
+ const s=syncSession();manualSyncBusy=true;updateSave();
+ try{
+  await requireSaved();if(!s.valid()||!navigator.onLine)return;
+  if(pushing||remoteWorking||remotePending||checking||V.busy||BAK.runLocked.busy){toast('同期・保存処理中です。状態をご確認ください。');return}
+  manualRequest={...currentSyncIdentity(),at:Date.now()};startSync(true);toast('最新の版を確認しています。同期状態をご確認ください。');
+ }catch(e){toast(saveErr==='local'?'端末に保存できません。緊急退避をご利用ください。':'同期を開始できませんでした。同期状態をご確認ください。')}
+ finally{manualSyncBusy=false;updateSave()}
+}
+$('syNow').addEventListener('click',()=>syncNow());
 $('syLogout').addEventListener('click',async()=>{
   try{await requireSaved()}catch(e){toast(e.message);return}
   if([...recs.values()].some(r=>r.dirty&&!r.sample)&&!confirm('未同期の原稿が端末に残ります。ログアウトしますか？'))return;

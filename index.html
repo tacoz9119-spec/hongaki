@@ -1207,7 +1207,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.96.0</span>
+  <span id="appVer">Hongaki Version 1.97.0</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1296,7 +1296,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 const DAY=864e5;
 function make(o){
  const B=g.BackupV1;let busy=false,ui=null,undoEl=null,clockStart=Date.now(),mono=performance.now(),clock={seen:clockStart,suspect:false};
- const owner=()=>{try{return localStorage.getItem('backup-owner-v1-'+o.app)||'local'}catch(e){return 'local'}};
+ const owner=()=>{if(o.owner)return o.owner();try{return localStorage.getItem('backup-owner-v1-'+o.app)||'local'}catch(e){return 'local'}};
  const visible=x=>!x.owner||x.owner==='local'||x.owner===owner();
  const clockKey='history-v2-clock-'+o.app;
  function writeClock(suspect){try{clock={seen:suspect?clock.seen:Date.now(),suspect:!!suspect};localStorage.setItem(clockKey,JSON.stringify(clock))}catch(e){clock.suspect=true}}
@@ -1772,6 +1772,103 @@ function saveCache(){
 const SYNC_COLLECTION='docs';
 function schedulePush(ms){ clearTimeout(pushT); if(mode==='online') pushT=setTimeout(pushAll,ms||0); }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
+/* Owner association lives beside the documents. The old LocalStorage key is
+   only a migration/mirror, never the sole authorization after association. */
+const OWNER_KEY='owner-binding-v1',OWNER_MIRROR='backup-owner-v1-'+'hongaki';
+function ownerBindingFactory(){
+ let kind='checking',record=null,reason='';
+ const validUid=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x!=='local'&&x!=='unconfirmed';
+ const validRec=x=>x&&x.v===1&&validUid(x.uid)&&(x.project===null||typeof x.project==='string'&&x.project.length>0);
+ const mirror=()=>{try{return {ok:true,uid:localStorage.getItem(OWNER_MIRROR)}}catch(e){return {ok:false,uid:null}}};
+ const project=()=>CFG?.projectId||null;
+ const fail=(why)=>{kind='error';record=null;reason=why;return false};
+ const remember=x=>{record=x;kind='bound';reason='';try{if(localStorage.getItem(OWNER_MIRROR)!==x.uid)localStorage.setItem(OWNER_MIRROR,x.uid)}catch(e){}return true};
+ const matches=(uid,p)=>kind==='bound'&&record.uid===uid&&(!record.project||record.project===p);
+ // The first claimant wins atomically, even when two tabs race. Never replace
+ // a different UID/project or an unreadable ownership record.
+ function claimRecord(uid,p,guard=()=>true){
+  return new Promise((resolve,reject)=>{
+   if(!idb)return reject(Error('所有者の保存領域を開けません。'));
+   const t=idb.transaction('kv','readwrite'),st=t.objectStore('kv'),q=st.get(OWNER_KEY);let result=null;
+   q.onsuccess=()=>{
+    const x=q.result;
+    if(!guard()){return}
+    if(x===undefined){result={v:1,uid,project:p};st.add(result,OWNER_KEY)}
+    else if(validRec(x)&&x.uid===uid&&(!x.project||!p||x.project===p)){
+     result=x;if(!x.project&&p){result={...x,project:p};st.put(result,OWNER_KEY)}
+    }else result=x;
+   };
+   t.oncomplete=()=>resolve(result);t.onabort=t.onerror=()=>reject(t.error||Error('所有者情報を保存できません。'));
+  });
+ }
+ async function load(hasPriorCloud){
+  kind='checking';record=null;reason='';
+  try{
+   if(!idb)return fail('storage');
+   const persisted=await tx('kv','readonly',s=>s.get(OWNER_KEY)),old=mirror();
+   if(persisted!==undefined){
+    if(!validRec(persisted))return fail('invalid');
+    if(old.ok&&old.uid&&old.uid!==persisted.uid)return fail('conflict');
+    if(persisted.project&&project()&&persisted.project!==project())return fail('project');
+    return remember(persisted);
+   }
+   if(!old.ok)return fail('storage');
+   if(old.uid){
+    if(!validUid(old.uid))return fail('invalid');
+    const saved=await claimRecord(old.uid,project());
+    if(!validRec(saved)||saved.uid!==old.uid||saved.project&&project()&&saved.project!==project())return fail('conflict');
+    return remember(saved);
+   }
+   if(await hasPriorCloud())return fail('missing');
+   kind='local';return true;
+  }catch(e){return fail('storage')}
+ }
+ async function claim(uid,email,hasDocuments,guard){
+  if(!validUid(uid)||!project()||!guard()||kind==='checking'||kind==='error')return false;
+  if(kind==='bound'&&!matches(uid,project()))return false;
+  if(kind==='local'){
+   // A legacy mirror set by another tab is not permission to adopt its data.
+   const old=mirror();if(!old.ok)return fail('storage');
+   if(old.uid&&old.uid!==uid)return fail('conflict');
+   if(hasDocuments&&!confirm('端末内の既存データをこのアカウント（'+(email||'ログイン中')+'）に関連付けて同期しますか？ 以前のアカウントと異なる場合はキャンセルしてください。'))return false;
+  }
+  if(!guard())return false;
+  try{
+   const saved=await claimRecord(uid,project(),guard);
+   if(!saved)return false;
+   if(!validRec(saved))return fail('invalid');
+   if(saved.uid!==uid||saved.project!==project())return fail('conflict');
+   remember(saved);return guard();
+  }catch(e){return fail('storage')}
+ }
+ function mirrorChanged(){
+  if(kind==='bound'){
+   const old=mirror();if(old.ok&&old.uid&&old.uid!==record.uid)return fail('conflict');
+   if(old.ok&&!old.uid)remember(record);
+  }else if(kind==='local'){
+   const old=mirror();if(!old.ok||old.uid)return fail('conflict');
+  }
+  return kind!=='error';
+ }
+ return {load,claim,matches,mirrorChanged,fail,get kind(){return kind},get reason(){return reason},owner:()=>kind==='bound'?record.uid:kind==='local'?'local':'unconfirmed'};
+}
+const ownerBinding=ownerBindingFactory();
+let ownerClaiming=false;
+const priorCloud=r=>!!(r&&(r.remoteAt||r.syncFP||r.syncPending||r.deleteFingerprint||r.deleted));
+async function historyOwnerEvidence(){
+ const db=await histOpen();
+ return new Promise((resolve,reject)=>{
+  const t=db.transaction(['snaps','trash'],'readonly');let found=false;
+  for(const n of ['snaps','trash']){
+   const q=t.objectStore(n).openCursor();
+   q.onsuccess=()=>{const c=q.result;if(!c||found)return;const r=c.value;
+    if((r.owner&&r.owner!=='local')||r.cloud===true){found=true;return}c.continue()};
+  }
+  t.oncomplete=()=>resolve(found);t.onabort=t.onerror=()=>reject(t.error||Error('履歴の所有者を確認できません。'));
+ });
+}
+function ownerErrorMessage(){return ownerBinding.reason==='project'?'端末データと同期先が一致しません。データ保護のため利用を停止しています。':ownerBinding.reason==='storage'?'端末の所有者情報を確認・保存できません。データ保護のため利用を停止しています。':'端末データの所有者を確認できません。データ保護のため利用を停止しています。データは削除していません。'}
+
 const AS=AtomicSyncV1;
 let authGeneration=0,authKnown=false,remoteWorking=false,syncEpoch=0;
 let remoteReady=false,remotePending=0,remoteListenError=null,remoteRetryT=0,remoteReconnectT=0;
@@ -1780,7 +1877,7 @@ const RECEIVE_RETRY=20000;
 function receiveComplete(){return remoteReady&&!remotePending&&!remoteWorking&&!remoteListenError&&!remoteErrors.size}
 const SYNC_STAMP_KEY='sync-confirmed-v1-Hongaki';
 let lastSyncRecord=null,manualSyncBusy=false,manualRequest=null;
-function currentSyncIdentity(){return authKnown&&uid&&auth?.currentUser?.uid===uid&&CFG?.projectId?{uid:uid,project:CFG.projectId}:null}
+function currentSyncIdentity(){return authKnown&&uid&&auth?.currentUser?.uid===uid&&CFG?.projectId&&ownerBinding.matches(uid,CFG.projectId)?{uid:uid,project:CFG.projectId}:null}
 function sameSyncIdentity(a,b){return !!a&&!!b&&a.uid===b.uid&&a.project===b.project}
 function lastSyncConfirmed(){
  const who=currentSyncIdentity();if(!who)return 0;
@@ -1800,7 +1897,7 @@ function syncComplete(){return mode==='online'&&receiveComplete()&&!saveErr&&!lo
 function confirmSync(s){if(s?.valid()&&currentSyncIdentity()&&!pushing&&syncComplete()){recordSync();lastSync=lastSyncRecord.at}}
 function syncSession(){
  const who=uid,user=auth&&auth.currentUser,gen=authGeneration,epoch=syncEpoch;
- return {project:CFG?.projectId,user,collection:SYNC_COLLECTION,valid:()=>!!who&&uid===who&&auth?.currentUser===user&&authGeneration===gen&&syncEpoch===epoch&&user?.uid===who&&mode==='online'};
+ return {project:CFG?.projectId,user,collection:SYNC_COLLECTION,valid:()=>!!who&&uid===who&&auth?.currentUser===user&&authGeneration===gen&&syncEpoch===epoch&&user?.uid===who&&mode==='online'&&ownerBinding.matches(who,CFG?.projectId)};
 }
 function sessionCheck(s){if(s)AS.valid(s)}
 function parentOf(r,parts,ver){
@@ -2003,13 +2100,17 @@ function stopSync(){
  clearTimeout(pushT);clearTimeout(remoteRetryT);clearTimeout(remoteReconnectT);remoteRetryT=remoteReconnectT=0;
  remoteReady=false;remotePending=0;remoteListenError=null;remoteErrors.clear();
 }
-function ownerLocked(){const owner=V.owner();return owner!=='local'&&(!authKnown||uid!==owner)}
+function ownerLocked(){return ownerClaiming||ownerBinding.kind==='checking'||ownerBinding.kind==='error'||ownerBinding.kind==='bound'&&(!authKnown||!ownerBinding.matches(uid,CFG?.projectId)||auth?.currentUser?.uid!==uid)}
 function updateOwnerLock(){
  const locked=ownerLocked(),notice=$('syncOwnerLock');document.body.classList.toggle('sync-owner-locked',locked);
- notice.hidden=!locked;$('syncOwnerMessage').textContent=!authKnown?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
- $('syncOwnerLogin').hidden=!locked||!authKnown;
+ notice.hidden=!locked;$('syncOwnerMessage').textContent=ownerBinding.kind==='error'?ownerErrorMessage():(!authKnown||ownerClaiming||ownerBinding.kind==='checking')?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
+ $('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||ownerBinding.kind==='error';
  for(const e of document.body.children)if(e!==notice&&e.id!=='docsPanel'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName)){if(locked){if(!e.inert)e.dataset.ownerInert='1';e.inert=true}else if(e.dataset.ownerInert){e.inert=false;delete e.dataset.ownerInert}}
 }
+window.addEventListener('storage',e=>{
+ if(e.key!==OWNER_MIRROR&&e.key!==null)return;
+ if(!ownerBinding.mirrorChanged()){stopSync();uid=null;userEmail='';mode='signedout';authKnown=true;ownerClaiming=false;authGeneration++;setWait(false);updateOwnerLock();updateSave();}
+});
 function initFirebase(){
  updateOwnerLock();
  if(!CFG||!window.FB){authKnown=true;mode='local';updateOwnerLock();updateSave();return}
@@ -2017,10 +2118,15 @@ function initFirebase(){
   fbApp=FB.initializeApp(CFG);auth=FB.getAuth(fbApp);fdb=FB.getFirestore(fbApp);
   mode='signedout';if(navigator.onLine)setWait(true);
   FB.onAuthStateChanged(auth,async u=>{
-   const gen=++authGeneration;stopSync();lastSync=0;uid=null;userEmail='';authKnown=false;updateOwnerLock();
-   const allowed=u&&BackupV1.claimOwner(BAK_APP,u.uid,u.email,[...recs.values()].some(r=>!r.sample&&!r.deleted)||await V.hasData());
-   if(gen!==authGeneration||auth.currentUser!==u)return;
-   authKnown=true;
+   const gen=++authGeneration;stopSync();lastSync=0;uid=null;userEmail='';authKnown=false;ownerClaiming=!!u;mode='signedout';updateOwnerLock();
+   const current=()=>gen===authGeneration&&auth.currentUser===u;
+   let allowed=false;
+   try{
+    if(u&&ownerBinding.kind==='local')await requireSaved();
+    if(current()&&u)allowed=await ownerBinding.claim(u.uid,u.email,[...recs.values()].some(r=>!r.sample)||await V.hasData(),current);
+   }catch(e){if(current())toast('端末保存を確認できません。ログインを中止しました。')}
+   if(!current())return;
+   ownerClaiming=false;authKnown=true;
    if(allowed){uid=u.uid;userEmail=u.email||'';updateOwnerLock();$('docsPanel').hidden=true;render();startSync()}
    else{mode='signedout';setWait(false);updateOwnerLock();if(u)FB.signOut(auth).catch(()=>{})}
    refreshPanel();updateSave();
@@ -3388,6 +3494,7 @@ function histHash(r){
 function histMark(){ hLastAt=Date.now(); hLastVer=editVersion; }
 function histRow(r,why){return {...BAK.strip(backupDoc(r),['id','updatedAt']),doc:r.id,at:Date.now(),why,dev:HIST_DEV(),chars:[...(r.d||'')].length}}
 async function histSave(r,why){
+ if(ownerLocked()){if(['remote','before','deleted','removed'].includes(why))throw Error('端末データの所有者を確認できません。');return}
  if(!r||!r.id||r.sample)return;
  const required=['remote','before','deleted','removed'].includes(why);
  try{return await V.save(histRow(r,why),{required})}catch(e){if(required)throw e;console.warn('履歴保存失敗',e)}
@@ -3404,7 +3511,7 @@ async function histPrune(id){
   if(del.length) await htx('readwrite',s=>{ del.forEach(x=>s.delete(x.k)); });
 }
 /* 削除された原稿の版は、30日たったら消す */
-async function histCleanup(){await V.cleanup()}
+async function histCleanup(){if(!ownerLocked())await V.cleanup()}
 /* 書いている途中：30分ごとに、変更があれば残す */
 setInterval(async()=>{
   if(!curId||Date.now()-hLastAt<HIST_EVERY||editVersion===hLastVer) return;
@@ -3754,7 +3861,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.96.0', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.0', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -3773,8 +3880,8 @@ async function vaultVersion(h,legacy=false){
  const r={...current,...backupDoc({...h,id:h.doc}),c:0,updatedAt:Date.now(),dirty:true};
  await idbPut(r);recs.set(r.id,r);loadRec(r);render();refreshPanel();toast('以前の版に戻しました')
 }
-const V=HistoryV2.make({app:BAK_APP,open:histOpen,active:id=>!!recs.get(id)&&!recs.get(id).deleted,pending:id=>!!recs.get(id)?.deleted,synced:()=>mode==='online'&&!pushing,blocked:()=>pushing,onUnlock:()=>schedulePush(500),newId,restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(recs.get(id),'fixed'),{required:true,name})},preview:r=>r.d||'',label:b=>b.title,notice:toast,compare:openCompare});
-setInterval(()=>V.cleanup(),60*60*1000);
+const V=HistoryV2.make({app:BAK_APP,owner:()=>ownerBinding.owner(),open:histOpen,active:id=>!!recs.get(id)&&!recs.get(id).deleted,pending:id=>!!recs.get(id)?.deleted,synced:()=>mode==='online'&&!pushing,blocked:()=>pushing,onUnlock:()=>schedulePush(500),newId,restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(recs.get(id),'fixed'),{required:true,name})},preview:r=>r.d||'',label:b=>b.title,notice:toast,compare:openCompare});
+setInterval(()=>{if(!ownerLocked())V.cleanup()},60*60*1000);
 
 const backupCompare=x=>BAK.strip(backupDoc(x),['id','updatedAt']);
 function backupSignature(){return BAK.canonical([...recs.values()])}
@@ -4071,14 +4178,18 @@ applyGrid();
 /* ---------- 起動 ---------- */
 async function boot(){
   try{ idb=await idbOpen(); }catch(e){ idb=null; saveErr='local'; }
-  try{ for(const r of (await idbAll())||[]) recs.set(r.id,r); }catch(e){}
+  try{
+    for(const r of (await idbAll())||[])recs.set(r.id,r);
+    await ownerBinding.load(async()=>[...recs.values()].some(priorCloud)||await historyOwnerEvidence());
+  }catch(e){ownerBinding.fail('storage')}
+  updateOwnerLock();
   let cur=null; try{ cur=await kvGet('current'); }catch(e){}
   let r=cur&&recs.get(cur); if(!r||r.deleted) r=liveList()[0];
   if(!r){
     /* 初回はサンプル原稿を表示（書き足すまでは同期しない） */
     r={id:newId(),title:SAMPLE_TITLE,d:SAMPLE_DATA.d,y:SAMPLE_DATA.y.map(t=>CODE[t]).join(''),p:'',m:{},cv:false,c:[...SAMPLE_DATA.d].length,
       updatedAt:Date.now(),dirty:false,remoteAt:0,rparts:0,deleted:false,sample:true};
-    recs.set(r.id,r); idbPut(r).catch(()=>{});
+    recs.set(r.id,r); if(!ownerLocked())idbPut(r).catch(()=>{});
   }
   loadRec(r); G=geo(); setTab(tab); render(); resize(); updateSave();
   histSave(HIST_CUR(),'open'); histMark(); histCleanup();

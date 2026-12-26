@@ -14,10 +14,14 @@ base=f'http://127.0.0.1:{server.server_address[1]}'
 src=(ROOT/'index.html').read_text()
 src,n=re.subn(r'const CFG=\(FBC&&FBC.apiKey\)\?FBC:null;', "const CFG={projectId:'fixture'};",src)
 assert n==1
+# Accelerate the receive retry timer only in the isolated fixture.
+if APP=='hongaki':
+    assert 'const RECEIVE_RETRY=20000;' in src
+    src=src.replace('const RECEIVE_RETRY=20000;', 'const RECEIVE_RETRY=300;')
 i=src.index('const BAK=BackupV1');end=src.index('</script>',i);pos=src.rfind('})();',i,end)
 assert pos>i
 hook=r"""
-let fixture={},tick=0,calls=[],lost=false,race=false;
+let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null;
 const root='projects/fixture/databases/(default)/documents/users/fixture-user/'+SYNC_COLLECTION;
 const cloneF=x=>JSON.parse(JSON.stringify(x)),response=(x,status=200)=>new Response(JSON.stringify(x),{status});
 const wire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
@@ -32,6 +36,8 @@ function fixtureStart(rows){
   if(opt.headers.Authorization!=='Bearer fixture-token')throw Error('wrong account');
   calls.push({name,method,body:opt.body?JSON.parse(opt.body):null});
   if(method==='GET'){
+   if(badRead.has(name))return response({error:{status:'UNAVAILABLE'}},503);
+   if(gate&&gate.name===name)await gate.promise;
    if(!name.startsWith(root+'/'))throw Error('wrong collection');
    if(name.endsWith('/parts'))return response({documents:Object.values(fixture).filter(v=>v.name.startsWith(name+'/'))});
    return fixture[name]?response(fixture[name]):response({},404)
@@ -45,6 +51,10 @@ function fixtureStart(rows){
   return response({});
  };
 }
+function snapshot(ids,changes=ids,meta={}){
+ const d=id=>({id,metadata:{hasPendingWrites:false}});
+ return {docs:ids.map(d),metadata:meta,docChanges:()=>changes.map(id=>({doc:d(id)}))};
+}
 window.T={
  ready:()=>idb&&curId&&recs.size&&authKnown,
  start:fixtureStart, cloud:()=>cloneF(fixture),calls:()=>cloneF(calls),
@@ -56,6 +66,23 @@ window.T={
  removePart:()=>{delete fixture[root+'/item/parts/0']},
  owner:(state)=>{if(state==='checking'){uid=null;authKnown=false}else if(state==='wrong'){uid='other';authKnown=true}else{uid='fixture-user';authKnown=true}updateOwnerLock();return {locked:ownerLocked(),notice:!$('syncOwnerLock').hidden,message:$('syncOwnerMessage').textContent,login:!$('syncOwnerLogin').hidden}},
  body:()=>fixture[root+'/item/parts/0']?.fields.text.stringValue,
+ cloudSeed:async(id,body)=>{const s=syncSession(),old=await AS.read(s,id,'parts');
+  const parts=AS.parts(body,PART),r={title:id,d:body,y:'',p:'',n:{},m:{},cv:false,c:0};
+  const t=await AS.target(parentOf(r,parts,Math.max(Date.now(),(old?.parent.updatedAt||0)+1)),parts);
+  if(!await AS.commit(s,id,'parts',old,t))throw Error('fixture commit failed');
+ },
+ cloudDelete:id=>{for(const k of Object.keys(fixture))if(k===root+'/'+id||k.startsWith(root+'/'+id+'/'))delete fixture[k]},
+ readFail:(id,on)=>{const n=root+'/'+id;if(on)badRead.add(n);else badRead.delete(n)},
+ hold:id=>{let release;const promise=new Promise(r=>release=r);gate={name:root+'/'+id,promise,release}},
+ release:()=>{if(gate){gate.release();gate=null}},
+ notify:(ids,changes,meta)=>onRemote(snapshot(ids,changes,meta)),
+ begin:(ids,changes,meta)=>{onRemote(snapshot(ids,changes,meta));return T.status()},
+ resetReceive:()=>{stopSync();updateSave()},
+ status:()=>{updateSave();return {text:$('sSave').textContent,ready:remoteReady,pending:remotePending,working:remoteWorking,errors:[...remoteErrors.keys()],last:lastSync}},
+ trash:()=>V.trash(),
+ menu:()=>MENUS.bMan().map(x=>x.act).filter(Boolean),
+ editId:async(id,body)=>{await requireSaved();const r={...recs.get(id),d:body,dirty:true,updatedAt:Date.now()};await putLocalRecord(r)},
+
  failEdit:async()=>{const original=recordStore.put;const before=localPending;title='failed';markDirty();
   // A same-origin second tab invalidates recordStore's compare-and-swap.
   const r={...recs.get(curId),title:'another tab'};await tx('docs','readwrite',s=>s.put(r));
@@ -108,4 +135,58 @@ with sync_playwright() as p:
     signed=ev("T.owner('same')");assert not signed['locked'] and not signed['notice'],signed
     assert not errors,errors
     print('PASS: actual app conditional commit, durable pending/restart, conflict copy, missing parts and auth display')
-    c.close();browser.close()
+    c.close()
+    if APP=='hongaki':
+        c=browser.new_context(service_workers='block',accept_downloads=True)
+        c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+        page=c.new_page();errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+        page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+        load();ev('T.start(null)')
+        assert ev('T.status().text')=='最新の版を確認中…'
+        assert ev('T.menu().slice(-3)')==['pBackup','pRestore','pTrash']
+        ev("T.cloudSeed('first','first body')");ev("T.cloudSeed('second','second body')")
+        ev("T.readFail('first',true)");ev("T.hold('second')")
+        ev("T.notify([],[],{fromCache:true})")
+        assert not ev("T.status().ready") and not ev("T.status().last")
+        initial=ev("T.begin(['first','second'],['first','second'],{})")
+        assert initial['pending']==1 and initial['text']=='同期中…',initial
+        page.wait_for_function("T.status().working && T.status().errors.includes('first')")
+        assert ev("T.status().text")!='同期済み'
+        ev("T.release()")
+        page.wait_for_function("T.status().pending===0 && !T.status().working")
+        assert row('second')['d']=='second body'
+        assert not any(x['id']=='first' for x in ev('T.rows()'))
+        assert ev("T.status().errors")==['first'] and not ev('T.status().last')
+        ev("T.readFail('first',false)")
+        # No further snapshot: independent timed retry must finish the failed ID.
+        page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
+        assert row('first')['d']=='first body' and ev('T.status().last')>0
+        # Incomplete/cache snapshots must not trigger deletion; an authoritative
+        # initial snapshot must reconcile absent cloud records, not unsent locals.
+        ev("T.cloudDelete('first')");ev("T.resetReceive()");ev("T.notify(['second'],[],{fromCache:true})")
+        assert row('first')['d']=='first body'
+        ev("T.notify(['second'],[],{hasPendingWrites:true})")
+        assert row('first')['d']=='first body'
+        ev("T.notify(['second'],[],{})")
+        assert not any(x['id']=='first' for x in ev('T.rows()'))
+        assert any(x['doc']=='first' and x['body']['d']=='first body' for x in ev('T.trash()'))
+        # A stale snapshot's absence is checked against current REST data.
+        ev("T.cloudSeed('first','recreated')");ev("T.notify(['first','second'],['first'],{})")
+        ev("T.resetReceive()");ev("T.notify(['second'],[],{})")
+        assert row('first')['d']=='recreated'
+        # A deletion concurrent with unsent edits preserves a separate copy.
+        ev("T.editId('first','unsent edit')");ev("T.cloudDelete('first')")
+        ev("T.resetReceive()");ev("T.notify(['second'],[],{})")
+        assert any(x['d']=='unsent edit' and '競合版' in x['title'] for x in ev('T.rows()'))
+        assert not any(x['id']=='first' for x in ev('T.rows()'))
+        # Non-authoritative events invalidate the baseline; the next server
+        # snapshot replays all docs even with empty docChanges.
+        ev("T.cloudSeed('third','offline update')");ev("T.notify(['second','third'],['third'],{fromCache:true})")
+        assert not any(x['id']=='third' for x in ev('T.rows()'))
+        ev("T.notify(['second','third'],[],{})")
+        assert row('third')['d']=='offline update'
+        assert not errors,errors
+        print('PASS: receive queue, failed-ID retry without new snapshot, authoritative deletion, conflict preservation, cache/pending isolation and menu order')
+        c.close()
+    browser.close()

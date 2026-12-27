@@ -1431,8 +1431,8 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </main>
 </div>
 
-<div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button></div>
-<style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
+<div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button> <button type="button" id="syncOwnerRepair" hidden>所有者情報を確認</button></div>
+<style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden],#syncOwnerRepair[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel common-settings" role="dialog" aria-labelledby="docsTitle">
     <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -2138,6 +2138,21 @@ function ownerBindingFactory(){
    remember(saved);return guard();
   }catch(e){return fail('storage')}
  }
+ // Repair only the obsolete mirror when the authenticated account independently
+ // matches the durable record and the configured Firebase project. Never adopt
+ // data from a sync stamp, an unverified mirror, or a missing durable record.
+ async function repairMirror(uid,p,guard,approve){
+  if(kind!=='error'||reason!=='conflict'||!validUid(uid)||!p||p!==project()||!guard())return false;
+  try{
+   const saved=await tx('kv','readonly',s=>s.get(OWNER_KEY)),old=mirror();
+   if(!guard()||!validRec(saved)||saved.uid!==uid||saved.project!==p||!old.ok||!old.uid||old.uid===uid)return false;
+   if(!approve())return null;
+   const latest=await tx('kv','readonly',s=>s.get(OWNER_KEY)),current=mirror();
+   if(!guard()||kind!=='error'||reason!=='conflict'||p!==project()||!validRec(latest)||latest.uid!==uid||latest.project!==p||!current.ok||current.uid!==old.uid)return false;
+   localStorage.setItem(OWNER_MIRROR,uid);
+   return mirror().uid===uid;
+  }catch(e){return false}
+ }
  function mirrorChanged(){
   if(kind==='bound'){
    const old=mirror();if(old.ok&&old.uid&&old.uid!==record.uid)return fail('conflict');
@@ -2147,7 +2162,7 @@ function ownerBindingFactory(){
   }
   return kind!=='error';
  }
- return {load,claim,matches,mirrorChanged,fail,get kind(){return kind},get reason(){return reason},owner:()=>kind==='bound'?record.uid:kind==='local'?'local':'unconfirmed'};
+ return {load,claim,matches,repairMirror,mirrorChanged,fail,get kind(){return kind},get reason(){return reason},owner:()=>kind==='bound'?record.uid:kind==='local'?'local':'unconfirmed'};
 }
 const ownerBinding=ownerBindingFactory();
 let ownerClaiming=false;
@@ -2164,7 +2179,7 @@ async function historyOwnerEvidence(){
   t.oncomplete=()=>resolve(found);t.onabort=t.onerror=()=>reject(t.error||Error('履歴の所有者を確認できません。'));
  });
 }
-function ownerErrorMessage(){return ownerBinding.reason==='project'?'端末データと同期先が一致しません。データ保護のため利用を停止しています。':ownerBinding.reason==='storage'?'端末の所有者情報を確認・保存できません。データ保護のため利用を停止しています。':'端末データの所有者を確認できません。データ保護のため利用を停止しています。データは削除していません。'}
+function ownerErrorMessage(){const detail={project:'端末データと同期先が一致しません。',storage:'端末の所有者情報を読み書きできません。',conflict:'端末内の所有者情報が一致しません。',invalid:'端末内の所有者情報の形式を確認できません。',missing:'同期履歴のある端末データの所有者情報が見つかりません。'};return (detail[ownerBinding.reason]||'端末データの所有者を確認できません。')+'データ保護のため利用を停止しています。データは削除していません。'}
 
 const AS=AtomicSyncV1;
 let authGeneration=0,authKnown=false,remoteWorking=false,syncEpoch=0;
@@ -2403,7 +2418,7 @@ function updateOwnerLock(){
  if($('settings-data'))$('settings-data').hidden=locked;
  if(locked&&$('settings-active'))$('settings-active').hidden=true;
  notice.hidden=!locked;$('syncOwnerMessage').textContent=ownerBinding.kind==='error'?ownerErrorMessage():(!authKnown||ownerClaiming||ownerBinding.kind==='checking')?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
- $('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||ownerBinding.kind==='error';
+ const repairable=ownerBinding.kind==='error'&&ownerBinding.reason==='conflict'&&!!auth&&!!window.FB;$('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||(ownerBinding.kind==='error'&&!repairable);$('syncOwnerRepair').hidden=!locked||!authKnown||ownerClaiming||!repairable||!auth?.currentUser;
  for(const e of document.body.children)if(e!==notice&&e.id!=='docsPanel'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName)){if(locked){if(!e.inert)e.dataset.ownerInert='1';e.inert=true}else if(e.dataset.ownerInert){e.inert=false;delete e.dataset.ownerInert}}
 }
 window.addEventListener('storage',e=>{
@@ -2427,7 +2442,7 @@ function initFirebase(){
    if(!current())return;
    ownerClaiming=false;authKnown=true;
    if(allowed){uid=u.uid;userEmail=u.email||'';updateOwnerLock();$('docsPanel').hidden=true;render();startSync()}
-   else{mode='signedout';setWait(false);updateOwnerLock();if(u)FB.signOut(auth).catch(()=>{})}
+   else{mode='signedout';setWait(false);updateOwnerLock();/* Owner rejection stays local; do not sign out other apps. */}
    refreshPanel();updateSave();
   });
  }catch(e){authKnown=true;mode='local';saveErr='config';updateOwnerLock()}
@@ -4136,7 +4151,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.11', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.12', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4230,7 +4245,7 @@ async function doAuth(kind){
   try{
     if(kind==='signup') await FB.createUserWithEmailAndPassword(auth,em,pw);
     else await FB.signInWithEmailAndPassword(auth,em,pw);
-    if($('syPass'))$('syPass').value=''; $('docsPanel').hidden=true; toast(kind==='signup'?'登録しました。同期を始めます':'ログインしました。同期を始めます');
+    if($('syPass'))$('syPass').value=''; $('docsPanel').hidden=true; toast(kind==='signup'?'登録しました':'ログインしました');
   }catch(e){ $('syMsg').textContent=authMsg(e); }
 }
 $('sySignup').addEventListener('click',()=>doAuth('signup'));
@@ -4877,7 +4892,19 @@ window.addEventListener('resize',()=>{ if(menuFor) closeMenu(); });
   $(c).addEventListener('click',()=>{ $(p).hidden=true; if(p==='helpPanel')settingsMenu.back('help'); });
   $(p).addEventListener('click',e=>{ if(e.target===$(p)) $(p).hidden=true; });
 });
+async function verifyOwnerMirror(){
+ const u=auth?.currentUser,gen=authGeneration,button=$('syncOwnerRepair');
+ if(!u||!authKnown||ownerClaiming||button.disabled)return;
+ button.disabled=true;
+ try{
+  const guard=()=>authKnown&&!ownerClaiming&&authGeneration===gen&&auth?.currentUser===u;
+  const result=await ownerBinding.repairMirror(u.uid,CFG?.projectId,guard,()=>confirm('ログイン中のアカウントと端末に保存された所有者情報が一致しました。古い所有者情報だけを修復しますか？ 原稿・履歴は変更しません。'));
+  if(result===true)location.reload();
+  else if(result===false)alert('ログイン中のアカウントと端末に保存された所有者情報を安全に照合できませんでした。データは変更していません。');
+ }finally{button.disabled=false}
+}
 $('syncOwnerLogin').onclick=()=>openSync();
+$('syncOwnerRepair').onclick=verifyOwnerMirror;
 document.addEventListener('keydown',e=>{if(ownerLocked()&&!e.target.closest('#docsPanel,#syncOwnerLock')){e.preventDefault();e.stopImmediatePropagation()}},true);
 updateOwnerLock();boot();
 })();

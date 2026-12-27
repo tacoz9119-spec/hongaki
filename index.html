@@ -3634,7 +3634,7 @@ function renderList(){
   const items=liveList();
   $('docList').innerHTML=items.map(x=>{
     const cur=x.id===curId, t=cur?title:x.title, n=cur?countChars(doc):countChars([...(x.d||'')]);
-    return `<li><button type="button" class="lrow${cur?' cur':''}" data-id="${x.id}"><span class="mck">${cur?'✓':''}</span>`+
+    return `<li><button type="button" class="lrow${cur?' cur':''}" data-id="${x.id}"><span class="mck" aria-hidden="true">${cur?'✓':''}</span>`+
       `<span class="lt">${esc(t||'無題')}</span><span class="lm">${n.toLocaleString('ja-JP')}字・${fmtShort(x.updatedAt)}${x.dirty&&CFG&&!x.sample?'・同期待ち':''}</span></button></li>`;
   }).join('');
 }
@@ -4562,7 +4562,7 @@ $('castList').addEventListener('contextmenu',e=>{
   const b=e.target.closest('.crow'); if(!b||castLocked()) return;
   e.preventDefault(); const i=+b.dataset.i; castPopFor=i;
   const m=$('castPop'), items=[['edit','直す'],['up','上へ'],['down','下へ'],'-',['del','削除']];
-  m.innerHTML=items.map(it=>it==='-'?'<div class="msep" role="separator"></div>':`<button type="button" class="mrow${it[0]==='del'?' danger':''}" role="menuitem" data-k="${it[0]}"><span class="mck"></span><span class="mlb">${it[1]}</span></button>`).join('');
+  m.innerHTML=items.map(it=>it==='-'?'<div class="msep" role="separator"></div>':`<button type="button" class="mrow${it[0]==='del'?' danger':''}" role="menuitem" data-k="${it[0]}"><span class="mck" aria-hidden="true"></span><span class="mlb">${it[1]}</span></button>`).join('');
   m.style.left='0px'; m.style.top='0px'; m.hidden=false;
   const r=b.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
   const x=Math.max(8,Math.min(r.left-4,innerWidth-w-8)); let y=r.bottom+4; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-4);
@@ -4684,7 +4684,7 @@ $('memoList').addEventListener('contextmenu',e=>{
   const b=e.target.closest('.pcard'); if(!b||castLocked()) return;
   e.preventDefault(); const i=+b.dataset.i; castPopFor='m'+i;
   const m=$('castPop'), items=[['edit','直す'],['up','上へ'],['down','下へ'],'-',['del','削除']];
-  m.innerHTML=items.map(it=>it==='-'?'<div class="msep" role="separator"></div>':`<button type="button" class="mrow${it[0]==='del'?' danger':''}" role="menuitem" data-k="${it[0]}"><span class="mck"></span><span class="mlb">${it[1]}</span></button>`).join('');
+  m.innerHTML=items.map(it=>it==='-'?'<div class="msep" role="separator"></div>':`<button type="button" class="mrow${it[0]==='del'?' danger':''}" role="menuitem" data-k="${it[0]}"><span class="mck" aria-hidden="true"></span><span class="mlb">${it[1]}</span></button>`).join('');
   m.style.left='0px'; m.style.top='0px'; m.hidden=false;
   const w=m.offsetWidth, h=m.offsetHeight;
   const x=Math.max(8,Math.min(e.clientX,innerWidth-w-8)); let y=e.clientY+4; if(y+h>innerHeight-8) y=Math.max(8,e.clientY-h-4);
@@ -4742,13 +4742,13 @@ function drawMenu(){
     if(it.cap) return `<div class="mcap">${esc(it.cap)}</div>`;
     if(it.ver) return `<div class="mver">${esc(it.ver)}</div>`;
     if(it.sub) return `<button type="button" class="mrow msub" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-i="${i}">`+
-      `<span class="mck"></span><span class="mlb">${esc(it.label)}</span><svg class="marr" viewBox="0 0 8 10" width="7" height="9" aria-hidden="true"><path d="M1 .5 7 5 1 9.5z" fill="currentColor"/></svg></button>`;
+      `<span class="mck" aria-hidden="true"></span><span class="mlb">${esc(it.label)}</span><svg class="marr" viewBox="0 0 8 10" width="7" height="9" aria-hidden="true"><path d="M1 .5 7 5 1 9.5z" fill="currentColor"/></svg></button>`;
     let ck='', role='menuitem', dis=false;
     if(it.chk){ const c=$(it.chk); role='menuitemcheckbox'; ck=c.checked?'✓':''; dis=c.disabled; }
     else if(it.doc) ck=it.on?'✓':'';
     else if(it.act) dis=$(it.act).disabled;
     return `<button type="button" class="mrow${it.danger?' danger':''}${it.doc?' mdoc':''}" role="${role}"${it.chk?` aria-checked="${!!ck}"`:''}${dis?' disabled':''} data-i="${i}">`+
-      `<span class="mck">${ck}</span><span class="mlb">${esc(it.label)}</span>${it.hint?`<span class="mhint">${esc(it.hint)}</span>`:''}</button>`;
+      `<span class="mck" aria-hidden="true">${ck}</span><span class="mlb">${esc(it.label)}</span>${it.hint?`<span class="mhint">${esc(it.hint)}</span>`:''}</button>`;
   }).join('');
 }
 /* 階層の2段目（「文字の大きさ」などを選ぶ小さなメニュー。Version 1.69）
@@ -4770,7 +4770,7 @@ function openSub(i,focus){
   row.classList.add('open'); row.setAttribute('aria-expanded','true'); subFor=i;
   const s=$('subMenu');
   s.innerHTML=[...$(it.sub).querySelectorAll('button')].map((b,k)=>{ const on=b.getAttribute('aria-pressed')==='true';
-    return `<button type="button" class="mrow" role="menuitemradio" aria-checked="${on}" data-k="${k}"><span class="mck">${on?'✓':''}</span><span class="mlb">${esc(b.textContent)}</span></button>`; }).join('');
+    return `<button type="button" class="mrow" role="menuitemradio" aria-checked="${on}" data-k="${k}"><span class="mck" aria-hidden="true">${on?'✓':''}</span><span class="mlb">${esc(b.textContent)}</span></button>`; }).join('');
   s.setAttribute('aria-label',it.label);
   s.hidden=false; s.style.left='0px'; s.style.top='0px';
   const m=$('topMenu').getBoundingClientRect(), r=row.getBoundingClientRect(), w=s.offsetWidth;
@@ -4778,7 +4778,7 @@ function openSub(i,focus){
   subReplacesRoot=!right&&!left;
   if(subReplacesRoot){
     $('topMenu').hidden=true;
-    s.insertAdjacentHTML('afterbegin','<button type="button" class="mrow" role="menuitem" data-menu-back="true"><span class="mck">‹</span><span class="mlb">戻る</span></button><div class="msep" role="separator"></div>');
+    s.insertAdjacentHTML('afterbegin','<button type="button" class="mrow" role="menuitem" data-menu-back="true"><span class="mck" aria-hidden="true">‹</span><span class="mlb">戻る</span></button><div class="msep" role="separator"></div>');
   }
   const x=right?m.right-2:left?m.left-w+2:m.left;
   const y=Math.max(8,Math.min(subReplacesRoot?m.top:r.top-7,innerHeight-s.offsetHeight-8));

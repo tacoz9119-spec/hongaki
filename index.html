@@ -1127,19 +1127,18 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <style>.sync-details-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 14px}.sync-details-list dt{font-size:0.85em;opacity:.8}.sync-details-list dd{margin:0 0 8px;overflow-wrap:anywhere;font-weight:500}.sync-details-list dd:last-child{margin-bottom:0}</style><div class="scrim" id="syncDetails" hidden>
  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="syncDetailsTitle">
   <div class="phead"><h2 id="syncDetailsTitle">同期の詳細</h2><button class="pclose" id="sync-detail-close" type="button" aria-label="閉じる">×</button></div>
-  <div class="pgroup"><dl class="sync-details-list" id="sync-details-list"><dt>今の状態</dt><dd id="sync-details-status" role="status"></dd><dt>最終同期確認（この端末）</dt><dd id="sync-last"></dd><dt>送信未確認</dt><dd id="sync-pending"></dd><dt>受信エラー</dt><dd id="sync-receive"></dd></dl><p class="small">原稿の内容が同期されます。履歴・ゴミ箱はこの端末のみです。</p><div class="cbtns"><button class="tbtn go" id="sync-detail-now" type="button">今すぐ同期</button></div></div>
+  <div class="pgroup"><dl class="sync-details-list" id="sync-details-list"><dt>今の状態</dt><dd id="sync-details-status" role="status"></dd><dt>最終同期確認（この端末）</dt><dd id="sync-last"></dd><dt>送信未確認</dt><dd id="sync-pending"></dd><dt>受信エラー</dt><dd id="sync-receive"></dd></dl><p class="small">同期対象：原稿<br>端末のみ：履歴・ゴミ箱</p><div class="cbtns"><button class="tbtn go" id="sync-detail-now" type="button">今すぐ同期</button></div></div>
  </div>
 </div>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="docsTitle">
     <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
     <div class="pgroup" id="syncGroup">
-      <div class="small" id="syncOff" hidden>同期の設定（firebase-config.js）がまだのため、原稿はこの端末にだけ保存されます。設定の方法は手順書をご覧ください。</div>
+      <div class="small" id="syncOff" hidden>同期未設定のため、この端末にのみ保存されます。</div>
       <div id="syncOut" class="sybox" hidden>
-        <div class="small">ログインすると、ほかの端末と同期します。</div>
         <div id="syFields"></div>
         <div class="lglinks">
-          <button id="syForgot" type="button" class="lnk">パスワードを忘れた</button>
+          <button id="syForgot" type="button" class="lnk">パスワードを忘れた場合</button>
           <button id="sySignup" type="button" class="lnk">新規登録</button>
         </div>
         <div class="small err" id="syMsg" role="status"></div>
@@ -1161,7 +1160,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <div class="delq">「<span id="delName"></span>」を削除しますか？</div>
       <div class="cbtns">
-        <button id="pDelNo" type="button" class="tbtn">やめる</button>
+        <button id="pDelNo" type="button" class="tbtn">キャンセル</button>
         <button id="pDelYes" type="button" class="tbtn go">削除する</button>
       </div>
     </div>
@@ -1173,7 +1172,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
     <div class="pgroup">
       <div class="delq" id="cdMsg"></div>
       <div class="cbtns">
-        <button id="cdNo" type="button" class="tbtn">やめる</button>
+        <button id="cdNo" type="button" class="tbtn">キャンセル</button>
         <button id="cdYes" type="button" class="tbtn go">削除する</button>
       </div>
     </div>
@@ -1207,7 +1206,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Hongaki Version 1.97.0</span>
+  <span id="appVer">Version 1.97.1</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -1399,7 +1398,7 @@ function make(o){
   }
  }
  async function showTrash(unknown=false){
-  const ts=await trash(),all=await rows(),d=dialog('ゴミ箱');d.append(el('p','この端末のゴミ箱です。削除から30日間保護します。完全削除時には、参照先がなくなる固定版と通常履歴も削除対象になります。'));
+  const ts=await trash(),all=await rows(),d=dialog('ゴミ箱');d.append(el('p','この端末に保存。保管期間は原則30日間。'));
   if(!clockOK()){d.append(el('p','端末時刻に不確実な変化があるため、期限による自動整理を停止しています。'),button('端末の時刻を確認する',async()=>{if(confirm('端末時刻：'+new Date().toLocaleString()+'\n正しい時刻であることを確認しますか？')){clockStart=Date.now();mono=performance.now();writeClock(false);await showTrash()}}))}
   if(!ts.length)d.append(el('p','ゴミ箱は空です。'));
   for(const t of ts){let rem=Math.max(0,Math.ceil((expired(t)-Date.now())/DAY)),group=section(d,o.label(t.body)||'無題',new Date(t.deletedAt).toLocaleString('ja-JP')+'・残り'+rem+'日'+(o.active(t.doc)?'（現行の文書もあります）':'')+(o.pending(t.doc)?'（同期待ち）':''));
@@ -3795,7 +3794,7 @@ function updPageNav(){
 /* ログインの入力欄は、「その他」を開いてログイン画面を表示している間だけ置く。
    ページにパスワード欄があると、iPadのSafariが本文の入力中にもパスワードの候補を出すため */
 const SY_FIELDS='<input id="syMail" type="email" inputmode="email" placeholder="メールアドレス" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="メールアドレス" enterkeyhint="next">'+
-  '<div class="lgrow"><input id="syPass" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" aria-label="パスワード" enterkeyhint="go">'+
+  '<div class="lgrow"><input id="syPass" type="password" placeholder="パスワード" autocomplete="current-password" aria-label="パスワード" enterkeyhint="go">'+
   '<button id="syGo" type="button" aria-label="ログイン" title="ログイン" disabled><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h10.5M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button></div>';
 /* 2つの欄のどちらかが空のあいだは、→（ログイン）を押せなくする */
 const syReady=()=>{ const m=$('syMail'), pw=$('syPass'), g=$('syGo'); if(g) g.disabled=!(m&&pw&&m.value.trim()&&pw.value); return g&&!g.disabled; };
@@ -3861,7 +3860,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.0', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.1', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

@@ -220,6 +220,9 @@ with sync_playwright() as p:
                 root.wait_for(state='visible')
                 names=root.locator('.msub .mlb').all_text_contents()
                 assert_toolbar_width(root,vw,vh)
+                anchor=btn.bounding_box(); bounds=root.bounding_box()
+                assert abs(bounds['y']-(anchor['y']+anchor['height']+4))<=1,(title,vw,vh,anchor,bounds)
+                assert abs(bounds['x']-max(8,min(anchor['x'],vw-bounds['width']-8)))<=1,(title,vw,vh,anchor,bounds)
                 for name in names:
                     root.get_by_role('menuitem',name=name,exact=True).click()
                     sub=page.locator('#subMenu')
@@ -235,6 +238,21 @@ with sync_playwright() as p:
                 btn.click()
                 root.wait_for(state='hidden')
         page.set_viewport_size(original_view)
+        man=page.get_by_role('button',name='原稿',exact=True)
+        man.click()
+        root=page.locator('#topMenu')
+        root.wait_for(state='visible')
+        assert not root.get_by_text('本文をコピー',exact=True).count()
+        assert root.get_by_role('menuitem',name='テキストで書き出す',exact=True).is_visible()
+        man.click();root.wait_for(state='hidden')
+        look=page.get_by_role('button',name='書式',exact=True)
+        look.focus();page.keyboard.press('Enter');root.wait_for(state='visible')
+        page.keyboard.press('End');assert root.locator('button:not(:disabled)').last.evaluate('e=>e===document.activeElement')
+        page.keyboard.press('Home');assert root.locator('button:not(:disabled)').first.evaluate('e=>e===document.activeElement')
+        assert root.get_by_text('柱番号',exact=True).is_visible()
+        assert not root.get_by_text('柱の番号',exact=True).count()
+        assert not root.get_by_text('表紙の右端の行を朱書',exact=True).count()
+        page.keyboard.press('Escape');root.wait_for(state='hidden')
         page.get_by_role('button',name='書式',exact=True).click()
         page.get_by_role('menuitem',name='書体',exact=True).wait_for(state='visible')
         # Actual toolbar and nested menu, using the production click path.
@@ -249,6 +267,7 @@ with sync_playwright() as p:
         menu.wait_for(state='visible')
         assert not page.locator('.common-settings:visible').count()
         assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
+        assert abs(menu.bounding_box()['y']-(gear.bounding_box()['y']+gear.bounding_box()['height']+4))<=1
         assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
         assert menu.locator('.wsm-version').inner_text()=='Version 1.97.9'
         assert menu.locator('.wsm-version').evaluate("e=>e===e.parentElement.lastElementChild&&!e.matches('button,[tabindex]')")

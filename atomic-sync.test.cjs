@@ -26,7 +26,7 @@ function fixture(){
   if(lost){lost=false;throw Error('response lost')}
   return response({});
  };
- const ctx=vm.createContext({TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,crypto:webcrypto,URL,Response,AbortController,setTimeout,clearTimeout,fetch});
+ const ctx=vm.createContext({workspaceName:name=>name,TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,crypto:webcrypto,URL,Response,AbortController,setTimeout,clearTimeout,fetch});
  vm.runInContext(src,ctx);const AS=ctx.AtomicSyncV1,s={project:'fixture',collection:coll,user:{uid:'fixture',getIdToken:async()=>'mock'},valid:()=>active};
  const seed=(content='old')=>{cloud.set(name,wire(name,{title:sv('fixture'),parts:{integerValue:'1'},updatedAt:{integerValue:'1'}}));cloud.set(name+'/parts/0',wire(name+'/parts/0',{text:sv(content)}))};
  return {AS,s,cloud,calls,name,seed,race:cb=>race=cb,lost:()=>lost=true,logout:()=>active=false}
@@ -63,7 +63,7 @@ function receiveFixture(){
  const calls=[],timers=new Map(),rows=new Map([['absent',{id:'absent',remoteAt:1}],['unsent',{id:'unsent',dirty:true}]]),bad=new Set(['first']);
  let timer=0;const el={dataset:{},setAttribute(){}},mark={dataset:{},setAttribute(){}};
  const storage=new Map();let clock=1800000000000;
- const user={uid:'fixture'},context=vm.createContext({
+ const user={uid:'fixture'},context=vm.createContext({workspaceName:name=>name,
   console,Date:{now:()=>++clock},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},paintSyncDetails(){},schedulePush(){},ownerBinding:{matches:()=>true},CFG:{projectId:'fixture'},SYNC_COLLECTION:'docs',uid:user.uid,auth:{currentUser:user},mode:'online',
   localPending:false,savingLocal:0,saveErr:null,pushing:false,lastSync:0,syncWait:false,
   recs:rows,unsubRemote:null,pushT:0,AS:{valid:s=>{if(!s.valid())throw Error('invalid session')},read:async(s,id)=>{calls.push(id);if(bad.has(id))throw Error('receive failed');return id==='absent'?null:{id}}},
@@ -101,7 +101,7 @@ test('receiving and queued work prevent a false synced status, canceled session 
 
 // Emergency export is entirely independent of persistence and uses the live editor.
 function rescueFixture(rows,cur,edit,pending=false,saving=0){
- const ctx=vm.createContext({TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,crypto:webcrypto,URL,Response,AbortController,setTimeout,clearTimeout,
+ const ctx=vm.createContext({workspaceName:name=>name,TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,crypto:webcrypto,URL,Response,AbortController,setTimeout,clearTimeout,
    recs:new Map(rows.map(x=>[x.id,x])),curId:cur,editorRec:()=>edit,localPending:pending,savingLocal:saving});
  vm.runInContext(src,ctx);
  const section=(from,to)=>{const i=html.indexOf(from),j=html.indexOf(to,i);assert.ok(i>=0&&j>i);return html.slice(i,j)};

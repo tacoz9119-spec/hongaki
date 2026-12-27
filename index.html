@@ -111,17 +111,18 @@ main{flex:1 1 auto;min-width:0;padding-left:max(16px,env(safe-area-inset-left,0p
 .tab{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .tabhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding:0 4px}
 #olList,#pplList,#fList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-#olList button{width:100%;display:grid;grid-template-columns:1.6em 1fr;gap:1px 6px;text-align:left;font-size:12px;
+#olList button{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr);gap:1px 6px;text-align:left;font-size:12px;
   background:transparent;border:0;border-radius:6px;padding:6px 6px}
 #olList button:hover,#pplList .pn:hover,#fList button:hover{background:var(--desk)}
-#olList .n{grid-row:1/4;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+#olList .ol-leading{grid-row:1/3;display:flex;flex-direction:column;align-items:center}
+#olList .n{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
 #olList .t{font-family:var(--f-ui);font-size:1em;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
 #olList .m{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 #olList li.cur button{background:var(--desk)}
 #olList{position:relative}
 #olList li{display:flex;align-items:stretch}
 #olList li>button[data-i]{flex:1 1 auto;min-width:0}
-#olList .grip{flex:0 0 26px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;opacity:.55}
+#olList .grip{flex:1 0 18px;width:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;opacity:.55}
 #olList li:hover .grip,#olList li.cur .grip{opacity:1}
 #olList .grip:active{cursor:grabbing}
 /* 並べ替え：つかんだ行は少し浮かせて指やマウスについて動かし、ほかの行はなめらかにずらして、入る位置にすき間を空ける */
@@ -2968,7 +2969,7 @@ function updatePanels(){
     olSig=sig; olItems=items;
     $('olCount').textContent=items.length?items.length+'場面':'';
     $('olList').innerHTML=items.map((x,k)=>{
-      return `<li><button type="button" data-i="${x.i}"><span class="n">${k+1}</span><span class="t">${esc(x.text||'（柱の文言なし）')}</span><span class="m">${posLabel(x.c)}・${(x.len/PER).toFixed(1)}枚</span></button><span class="grip" title="ドラッグして場面を並べ替える" aria-label="場面を並べ替える"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
+      return `<li><button type="button" data-i="${x.i}"><span class="ol-leading"><span class="n">${k+1}</span><span class="grip" title="ドラッグして場面を並べ替える" aria-label="場面を並べ替える"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></span><span class="t">${esc(x.text||'（柱の文言なし）')}</span><span class="m">${posLabel(x.c)}・${(x.len/PER).toFixed(1)}枚</span></button></li>`;
     }).join('');
     $('olEmpty').hidden=items.length>0;
   }
@@ -4227,7 +4228,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.15', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.16', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

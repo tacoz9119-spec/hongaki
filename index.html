@@ -1431,8 +1431,8 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </main>
 </div>
 
-<div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button> <button type="button" id="syncOwnerRepair" hidden>所有者情報を確認</button></div>
-<style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden],#syncOwnerRepair[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
+<div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button> <button type="button" id="syncOwnerRepair" hidden>所有者情報を確認</button> <button type="button" id="syncOwnerFresh" hidden>クラウドのデータで再開</button><div id="syncOwnerFreshConfirm" hidden><p>現在の端末データは別の保存領域に保持します。クラウドの原稿を読み直します。端末の履歴・ゴミ箱・画像ファイルは引き継がれません。</p><button type="button" id="syncOwnerFreshGo">再開する</button> <button type="button" id="syncOwnerFreshCancel">キャンセル</button><p id="syncOwnerFreshStatus" role="status"></p></div></div>
+<style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden],#syncOwnerRepair[hidden],#syncOwnerFresh[hidden],#syncOwnerFreshConfirm[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
 <div class="scrim" id="docsPanel" hidden>
   <div class="panel common-settings" role="dialog" aria-labelledby="docsTitle">
     <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -2003,11 +2003,30 @@ const sentParts=new Map();   /* 送信済みの本文の区切り（変わった
 let idb=null, fbApp=null, auth=null, fdb=null, uid=null, userEmail='', unsubRemote=null;
 const DEVICE=()=>navigator.maxTouchPoints>1?'iPad':'Mac';
 
-function idbOpen(){
+const RECOVERY_ROUTE_KEY='fresh-sync-workspace-v1-hongaki';
+function readRecoveryRoute(){
+ try{const r=JSON.parse(localStorage.getItem(RECOVERY_ROUTE_KEY)||'null');return r?.v===1&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.uid==='string'&&!!r.uid&&typeof r.project==='string'&&!!r.project?r:null}catch(e){return null}
+}
+const RECOVERY_ROUTE=readRecoveryRoute();
+const workspaceName=(base,route=RECOVERY_ROUTE)=>route?base+'-recovery-'+route.id:base;
+async function createFreshWorkspace(uid,p,guard){
+ if(!uid||!p||RECOVERY_ROUTE||readRecoveryRoute()||!guard())return false;
+ const route={v:1,id:crypto.randomUUID(),uid,project:p};
+ let db=null;
+ try{
+  db=await idbOpen(workspaceName('hongaki-script',route));if(!db||!guard())return false;
+  // add (not put) ensures a collision cannot overwrite an existing owner.
+  const saved=await new Promise((res,rej)=>{const t=db.transaction('kv','readwrite'),st=t.objectStore('kv');st.add({v:1,uid,project:p},'owner-binding-v1');t.oncomplete=()=>res(true);t.onabort=t.onerror=()=>rej(t.error||Error('保存領域を作成できません。'))});
+  if(!saved||!guard()||readRecoveryRoute())return false;
+  localStorage.setItem(RECOVERY_ROUTE_KEY,JSON.stringify(route));
+  return readRecoveryRoute()?.id===route.id;
+ }catch(e){return false}finally{if(db)db.close()}
+}
+function idbOpen(name=workspaceName('hongaki-script')){
   return new Promise((res,rej)=>{
-    const r=indexedDB.open('hongaki-script',1);
+    const r=indexedDB.open(name,1);
     r.onupgradeneeded=()=>{ r.result.createObjectStore('docs',{keyPath:'id'}); r.result.createObjectStore('kv'); };
-    r.onsuccess=()=>{ const db=r.result; idbMoveFrom('genko-script',db,['docs','kv']).then(()=>res(db)); }; r.onerror=()=>rej(r.error);
+    r.onsuccess=()=>{ const db=r.result; if(name==='hongaki-script')idbMoveFrom('genko-script',db,['docs','kv']).then(()=>res(db));else res(db); }; r.onerror=()=>rej(r.error);
   });
 }
 function tx(store,rw,fn){
@@ -2071,7 +2090,7 @@ function schedulePush(ms){ clearTimeout(pushT); if(mode==='online') pushT=setTim
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
 /* Owner association lives beside the documents. The old LocalStorage key is
    only a migration/mirror, never the sole authorization after association. */
-const OWNER_KEY='owner-binding-v1',OWNER_MIRROR='backup-owner-v1-'+'hongaki';
+const OWNER_KEY='owner-binding-v1',OWNER_MIRROR=workspaceName('backup-owner-v1-'+'hongaki');
 function ownerBindingFactory(){
  let kind='checking',record=null,reason='';
  const validUid=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x!=='local'&&x!=='unconfirmed';
@@ -2244,7 +2263,7 @@ let remoteReady=false,remotePending=0,remoteListenError=null,remoteRetryT=0,remo
 const remoteErrors=new Map();
 const RECEIVE_RETRY=20000;
 function receiveComplete(){return remoteReady&&!remotePending&&!remoteWorking&&!remoteListenError&&!remoteErrors.size}
-const SYNC_STAMP_KEY='sync-confirmed-v1-Hongaki';
+const SYNC_STAMP_KEY=workspaceName('sync-confirmed-v1-Hongaki');
 let lastSyncRecord=null,manualSyncBusy=false,manualRequest=null;
 function currentSyncIdentity(){return authKnown&&uid&&auth?.currentUser?.uid===uid&&CFG?.projectId&&ownerBinding.matches(uid,CFG.projectId)?{uid:uid,project:CFG.projectId}:null}
 function sameSyncIdentity(a,b){return !!a&&!!b&&a.uid===b.uid&&a.project===b.project}
@@ -2475,7 +2494,7 @@ function updateOwnerLock(){
  if($('settings-data'))$('settings-data').hidden=locked;
  if(locked&&$('settings-active'))$('settings-active').hidden=true;
  notice.hidden=!locked;$('syncOwnerMessage').textContent=ownerBinding.kind==='error'?ownerErrorMessage():(!authKnown||ownerClaiming||ownerBinding.kind==='checking')?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
- const repairable=ownerBinding.kind==='error'&&['conflict','missing'].includes(ownerBinding.reason)&&!!auth&&!!window.FB;$('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||(ownerBinding.kind==='error'&&!repairable);$('syncOwnerRepair').hidden=!locked||!authKnown||ownerClaiming||!repairable||!auth?.currentUser;
+ const repairable=ownerBinding.kind==='error'&&['conflict','missing'].includes(ownerBinding.reason)&&!!auth&&!!window.FB;$('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||(ownerBinding.kind==='error'&&!repairable);$('syncOwnerRepair').hidden=!locked||!authKnown||ownerClaiming||!repairable||!auth?.currentUser;const freshAvailable=locked&&authKnown&&!ownerClaiming&&!RECOVERY_ROUTE&&ownerBinding.kind==='error'&&['missing','conflict','invalid','project'].includes(ownerBinding.reason)&&!!auth?.currentUser;$('syncOwnerFresh').hidden=!freshAvailable;if(!freshAvailable)$('syncOwnerFreshConfirm').hidden=true;
  for(const e of document.body.children)if(e!==notice&&e.id!=='docsPanel'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName)){if(locked){if(!e.inert)e.dataset.ownerInert='1';e.inert=true}else if(e.dataset.ownerInert){e.inert=false;delete e.dataset.ownerInert}}
 }
 window.addEventListener('storage',e=>{
@@ -3839,9 +3858,9 @@ function idbMoveFrom(oldName,db,stores){
 function histOpen(){
   if(hdb) return Promise.resolve(hdb);
   return new Promise((res,rej)=>{
-    let r; try{ r=indexedDB.open('hongaki-history',2); }catch(e){ rej(e); return; }
+    let r; try{ r=indexedDB.open(workspaceName('hongaki-history'),2); }catch(e){ rej(e); return; }
     r.onupgradeneeded=()=>HistoryV2.upgrade(r.result); r.onblocked=()=>rej(Error('別のタブを閉じてください。'));
-    r.onsuccess=()=>{ const db=r.result; idbMoveFrom('genko-history',db,['snaps']).then(()=>{ hdb=db; res(db); }); }; r.onerror=()=>rej(r.error);
+    r.onsuccess=()=>{ const db=r.result; if(!RECOVERY_ROUTE)idbMoveFrom('genko-history',db,['snaps']).then(()=>{ hdb=db; res(db); });else{hdb=db;res(db)} }; r.onerror=()=>rej(r.error);
   });
 }
 function htx(rw,fn){
@@ -4208,7 +4227,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.13', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.14', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4964,6 +4983,21 @@ async function verifyOwnerMirror(){
 }
 $('syncOwnerLogin').onclick=()=>openSync();
 $('syncOwnerRepair').onclick=verifyOwnerMirror;
+$('syncOwnerFresh').onclick=()=>{$('syncOwnerFreshConfirm').hidden=false;$('syncOwnerFreshStatus').textContent=''};
+$('syncOwnerFreshCancel').onclick=()=>{$('syncOwnerFreshConfirm').hidden=true;$('syncOwnerFreshStatus').textContent=''};
+$('syncOwnerFreshGo').onclick=async()=>{
+ const u=auth?.currentUser,gen=authGeneration;
+ if(!u||!authKnown||ownerClaiming||RECOVERY_ROUTE||!ownerLocked()||ownerBinding.kind!=='error'||$('syncOwnerFreshGo').disabled)return;
+ const guard=()=>authKnown&&!ownerClaiming&&authGeneration===gen&&auth?.currentUser===u&&ownerLocked()&&ownerBinding.kind==='error';
+ $('syncOwnerFreshGo').disabled=true;$('syncOwnerFreshCancel').disabled=true;$('syncOwnerFreshStatus').textContent='新しい保存領域を準備中…';
+ try{
+  await u.getIdToken();
+  if(!guard()||!await createFreshWorkspace(u.uid,CFG?.projectId,guard)){$('syncOwnerFreshStatus').textContent='新しい保存領域を作成できませんでした。元の端末データは変更していません。';return}
+  location.reload();
+ }catch(e){$('syncOwnerFreshStatus').textContent='新しい保存領域を作成できませんでした。元の端末データは変更していません。'}
+ finally{$('syncOwnerFreshGo').disabled=false;$('syncOwnerFreshCancel').disabled=false}
+};
+
 document.addEventListener('keydown',e=>{if(ownerLocked()&&!e.target.closest('#docsPanel,#syncOwnerLock')){e.preventDefault();e.stopImmediatePropagation()}},true);
 updateOwnerLock();boot();
 })();

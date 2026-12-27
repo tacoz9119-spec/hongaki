@@ -1049,9 +1049,11 @@ g.BackupV1={MAX,fail,obj,arr,id,str,clone,checked,parse,canonical,strip,unique,n
 .writing-settings-menu{position:fixed;z-index:65;display:flex;flex-direction:column;box-sizing:border-box;width:276px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;background:var(--paper,var(--surface,Canvas));color:var(--ink,var(--fg,CanvasText));border:1px solid var(--edge,var(--line,#CDD2D3));border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);padding:6px 0;font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;writing-mode:horizontal-tb}
 .writing-settings-menu[hidden]{display:none!important}
 #writingSettingsSubmenu{z-index:66;width:max-content;min-width:200px;max-width:calc(100vw - 16px)}
+#writingSettingsSubmenu[aria-label="バックアップ"]{width:276px}
 .writing-settings-menu .wsm-item{display:flex;flex:0 0 auto;align-items:center;box-sizing:border-box;width:100%;min-height:32px;gap:0;padding:5px 14px 5px 8px;margin:0;background:transparent;color:inherit;border:0;border-radius:0;cursor:pointer;font:inherit;text-align:left;white-space:normal}
 .writing-settings-menu .wsm-item:hover:not(:disabled),.writing-settings-menu .wsm-item[aria-expanded=true]{background:var(--pill,var(--hov,var(--hover,rgba(128,128,128,.12))))}
-.writing-settings-menu .wsm-item:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.writing-settings-menu .wsm-item:focus{outline:none}
+.writing-settings-menu[data-keyboard] .wsm-item:focus{outline:2px solid currentColor;outline-offset:-2px}
 .writing-settings-menu .wsm-item:disabled{opacity:.5;cursor:default}
 .wsm-check{flex:0 0 24px;text-align:center;font-size:13px}
 .wsm-label{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1078,6 +1080,7 @@ function createWritingSettingsMenu(o){
   sub.setAttribute('role','menu');root.hidden=sub.hidden=true;
   document.body.append(root,sub);
   let active=null, parent=null, narrow=false;
+  function setKeyboard(on){root.toggleAttribute('data-keyboard',on);sub.toggleAttribute('data-keyboard',on)}
   const getAnchor=()=>o.anchor();
   const locked=()=>o.locked();
   function close(restore=false){
@@ -1103,7 +1106,8 @@ function createWritingSettingsMenu(o){
     const label=document.createElement('span');label.className='wsm-label';label.textContent=item.label;
     b.append(mark,label);
     if(item.children){const a=document.createElement('span');a.className='wsm-arrow';a.setAttribute('aria-hidden','true');a.textContent='▸';b.append(a)}
-    b.addEventListener('click',()=>{
+    b.addEventListener('click',e=>{
+      setKeyboard(e.detail===0);
       if(locked()){close();return}
       if(item.children){openSub(item,b,true);return}
       if(item.back){backSub();return}
@@ -1151,10 +1155,12 @@ function createWritingSettingsMenu(o){
     b?.setAttribute('aria-expanded','false');placeRoot();if(focus)b?.focus({preventScroll:true})
   }
   function isOpen(){return !root.hidden||!sub.hidden}
-  function toggle(){if(isOpen())close(true);else open()}
+  function toggle(byKey=false){setKeyboard(byKey);if(isOpen())close(byKey);else open()}
   function back(key){if(!locked())open(key)}
-  document.addEventListener('pointerdown',e=>{if(isOpen()&&!root.contains(e.target)&&!sub.contains(e.target)&&!getAnchor()?.contains(e.target))close()},true);
+  document.addEventListener('pointerdown',e=>{setKeyboard(false);if(isOpen()&&!root.contains(e.target)&&!sub.contains(e.target)&&!getAnchor()?.contains(e.target))close()},true);
+  document.addEventListener('pointermove',e=>{if(isOpen()&&(root.contains(e.target)||sub.contains(e.target)))setKeyboard(false)},true);
   document.addEventListener('keydown',e=>{
+    if(['Tab','Enter',' ','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))setKeyboard(true);
     if(!isOpen())return;
     if(locked()){close();return}
     const inSub=!sub.hidden&&sub.contains(document.activeElement),el=inSub?sub:root;
@@ -1300,7 +1306,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="cm-row"><span class="cm-label">最終同期確認（この端末）</span><span class="cm-value" id="settings-last"></span></div>
 <div class="cm-row" hidden><span class="cm-label">送信未確認</span><span class="cm-value" id="settings-pending"></span></div>
 <div class="cm-row" hidden><span class="cm-label">受信エラー</span><span class="cm-value" id="settings-receive"></span></div><button type="button" class="cm-row" id="settings-now">今すぐ同期</button><button type="button" class="cm-row cm-danger" id="settings-logout">ログアウト</button></div><p class="cm-note" id="settings-scope">同期対象：原稿<br>端末のみ：履歴・ゴミ箱</p></div>
-    </div><div class="cm-box cm-help" id="settings-help"><button type="button" class="cm-row" id="settings-help-open">ヘルプ<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button></div><p class="cm-note" id="settings-version">Version 1.97.6</p>
+    </div><div class="cm-box cm-help" id="settings-help"><button type="button" class="cm-row" id="settings-help-open">ヘルプ<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button></div><p class="cm-note" id="settings-version">Version 1.97.7</p>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>
@@ -1358,12 +1364,12 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr>
     <tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の原稿をJSON形式で退避</td></tr>
     </table>
-    <p class="common-help-version">Version 1.97.6</p>
+    <p class="common-help-version">Version 1.97.7</p>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.6</span>
+  <span id="appVer">Version 1.97.7</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -4002,7 +4008,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.6', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.7', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4706,7 +4712,7 @@ const settingsMenu=createWritingSettingsMenu({
   trash:()=>$('pTrash').click(),rescue:()=>$('pRescue').click(),rescueLabel:'編集中の原稿を緊急退避',
   sync:()=>openSync(),help:()=>$('settings-help-open').click()
 });
-$('bDocs').addEventListener('click',()=>{closeMenu();settingsMenu.toggle();});
+$('bDocs').addEventListener('click',e=>{closeMenu();settingsMenu.toggle(e.detail===0);});
 $('topMenu').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const it=menuItems[+b.dataset.i]; if(!it) return;

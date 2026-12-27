@@ -1280,7 +1280,7 @@ function createWritingSettingsMenu(o){
 }
 :root :is(.history-v2-dialog[open],.sheet.writing-history-panel){display:flex;flex-direction:column;gap:0}
 :root :is(.history-v2-dialog,.sheet.writing-history-panel)>*{flex-shrink:0}
-:root .history-v2-dialog{width:min(680px,calc(100vw - 32px));position:fixed;inset:calc(24px + env(safe-area-inset-top,0px)) 0 auto;margin:0 auto}
+:root dialog.history-v2-dialog[open]{width:min(680px,calc(100vw - 32px));position:fixed;inset:calc(24px + env(safe-area-inset-top,0px)) 0 auto;margin:0 auto}
 :root .history-v2-dialog::backdrop{background:var(--wu-overlay)}
 :root :is(.history-v2-dialog,.writing-history-panel) :is(header,.shead){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 :root :is(.history-v2-dialog,.writing-history-panel) h2{font:700 18px/1.4 var(--wu-font);margin:0}
@@ -4227,7 +4227,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.14', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.15', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

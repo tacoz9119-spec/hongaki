@@ -197,6 +197,46 @@ with sync_playwright() as p:
         page.get_by_role('menuitem',name='書体',exact=True).wait_for(state='visible')
         assert not page.get_by_role('menuitem',name='配色',exact=True).is_visible()
         assert page.get_by_role('menuitemcheckbox',name='表紙',exact=True).is_visible()
+        # All toolbar dropdowns share a width, including every available submenu;
+        # narrow displays must permit returning without selecting an option.
+        page.get_by_role('button',name='書式',exact=True).click()
+        original_view=page.viewport_size
+        def assert_toolbar_width(loc,vw,vh):
+            loc.wait_for(state='visible')
+            b=loc.bounding_box()
+            assert abs(b['width']-min(276,vw-16))<=1 and b['x']>=0 and b['x']+b['width']<=vw+1 and b['y']>=0 and b['y']+b['height']<=vh+1,b
+            assert abs(loc.evaluate("e=>{const r=document.documentElement,h=r.classList.contains('ipad');r.classList.add('ipad');try{return e.getBoundingClientRect().width}finally{if(!h)r.classList.remove('ipad')}}")-min(276,vw-16))<=1
+            # Standard items must fit without truncation or horizontal overflow.
+            assert loc.locator('.mlb').evaluate_all("es=>es.every(e=>e.scrollWidth<=e.clientWidth+1)")
+            assert loc.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            assert loc.locator('.mlb').evaluate_all("es=>es.filter(e=>e.textContent.length<=20).every(e=>{const r=document.createRange();r.selectNodeContents(e);const a=[...r.getClientRects()];return a.length>0&&Math.max(...a.map(x=>x.top))-Math.min(...a.map(x=>x.top))<1})")
+        for vw,vh in [(1280,720),(1024,768),(768,1024),(375,667)]:
+            page.set_viewport_size({'width':vw,'height':vh})
+            page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+            for title in ['原稿','書式']:
+                btn=page.get_by_role('button',name=title,exact=True)
+                btn.click()
+                root=page.locator('#topMenu')
+                root.wait_for(state='visible')
+                names=root.locator('.msub .mlb').all_text_contents()
+                assert_toolbar_width(root,vw,vh)
+                for name in names:
+                    root.get_by_role('menuitem',name=name,exact=True).click()
+                    sub=page.locator('#subMenu')
+                    assert_toolbar_width(sub,vw,vh)
+                    if not root.is_visible():
+                        sub.get_by_role('menuitem',name='戻る',exact=False).click()
+                        assert root.is_visible() and not sub.is_visible()
+                    else:
+                        btn.click()
+                        root.wait_for(state='hidden')
+                        btn.click()
+                        assert_toolbar_width(root,vw,vh)
+                btn.click()
+                root.wait_for(state='hidden')
+        page.set_viewport_size(original_view)
+        page.get_by_role('button',name='書式',exact=True).click()
+        page.get_by_role('menuitem',name='書体',exact=True).wait_for(state='visible')
         # Actual toolbar and nested menu, using the production click path.
         for label in ['原稿','書式','設定']: assert page.get_by_role('button',name=label,exact=True).locator('svg').evaluate("e=>getComputedStyle(e).width")=='16px'
         # Pane boundaries match Tebikae; the toolbar keeps its original color.
@@ -210,7 +250,7 @@ with sync_playwright() as p:
         assert not page.locator('.common-settings:visible').count()
         assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
         assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
-        assert menu.locator('.wsm-version').inner_text()=='Version 1.97.8'
+        assert menu.locator('.wsm-version').inner_text()=='Version 1.97.9'
         assert menu.locator('.wsm-version').evaluate("e=>e===e.parentElement.lastElementChild&&!e.matches('button,[tabindex]')")
         # Pointer-opened settings never draws a focus rectangle; keyboard navigation still does.
         assert menu.locator('.wsm-item').first.evaluate("e=>getComputedStyle(e).outlineStyle")=='none'
@@ -248,7 +288,7 @@ with sync_playwright() as p:
         help_table=page.locator('.common-help-table')
         help_table.wait_for(state='visible')
         assert '設定からZIP形式' in help_table.inner_text()
-        assert 'Version 1.97.8' not in help_table.locator('..').inner_text()
+        assert 'Version 1.97.9' not in help_table.locator('..').inner_text()
         help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
         assert help_style=={'width':960,'padding':'20px','gap':'12px','title':'18px','weight':'400','line':'1px','color':help_style['color'],'last':'0px','cellPadding':'9px'} and help_style['color'] in ('rgb(230, 233, 233)','rgb(44, 51, 53)'),help_style
         assert not menu.is_visible()

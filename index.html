@@ -1429,7 +1429,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="cm-row"><span class="cm-label">最終同期確認（端末）</span><span class="cm-value" id="settings-last"></span></div>
 <div class="cm-row" hidden><span class="cm-label">送信未確認</span><span class="cm-value" id="settings-pending"></span></div>
 <div class="cm-row" hidden><span class="cm-label">受信エラー</span><span class="cm-value" id="settings-receive"></span></div><button type="button" class="cm-row" id="settings-now">今すぐ同期</button><button type="button" class="cm-row cm-danger" id="settings-logout">ログアウト</button></div><p class="cm-note" id="settings-scope">同期対象：原稿<br>端末のみ：履歴・ゴミ箱</p></div>
-    </div><div class="cm-box cm-help" id="settings-help"><button type="button" class="cm-row" id="settings-help-open">ヘルプ<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button></div><p class="cm-note" id="settings-version">Version 1.97.9</p>
+    </div><div class="cm-box cm-help" id="settings-help"><button type="button" class="cm-row" id="settings-help-open">ヘルプ<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5l5.5 5.5L8 15.5"/></svg></button></div><p class="cm-note" id="settings-version">Version 1.97.10</p>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>
@@ -1491,7 +1491,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.9</span>
+  <span id="appVer">Version 1.97.10</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4115,7 +4115,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.9', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.10', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

@@ -85,7 +85,8 @@ window.T={
  begin:(ids,changes,meta)=>{onRemote(snapshot(ids,changes,meta));return T.status()},
  resetReceive:()=>{stopSync();updateSave()},
  status:()=>{updateSave();return {text:$('sSave').textContent,ready:remoteReady,pending:remotePending,working:remoteWorking,errors:[...remoteErrors.keys()],last:lastSyncConfirmed(),unsent:pendingSyncCount()}},
- openDetails:()=>openSyncDetails(),manual:()=>syncNow(),listenCount:()=>listenCount,
+ detailFixture:(n,err)=>{const p=pendingSyncCount,e=remoteListenError;try{pendingSyncCount=()=>n;remoteListenError=err?Error("fixture"):null;updateSave();return Object.fromEntries(["pending","receive"].map(k=>[k,!document.getElementById("settings-"+k).parentElement.hidden]))}finally{pendingSyncCount=p;remoteListenError=e;updateSave()}},
+ openSettings:()=>openSync(),manual:()=>syncNow(),listenCount:()=>listenCount,
  reloadStamp:()=>{lastSyncRecord=null;lastSync=0;return lastSyncConfirmed()},noOpPush:()=>pushAll(),
  offline:state=>Object.defineProperty(navigator,"onLine",{configurable:true,value:!state}),
  trash:()=>V.trash(),
@@ -163,7 +164,7 @@ with sync_playwright() as p:
         page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
         load();ev('T.start(null)')
         assert ev('T.status().text')=='最新の版を確認中…'
-        assert ev('T.menu().slice(-4)')==['pBackup','pRestore','pTrash','pRescue']
+        menu=ev('T.menu()');assert 'pHist' in menu and all(x not in menu for x in ['pBackup','pRestore','pTrash','pRescue']),menu
         ev("T.cloudSeed('first','first body')");ev("T.cloudSeed('second','second body')")
         ev("T.readFail('first',true)");ev("T.hold('second')")
         ev("T.notify([],[],{fromCache:true})")
@@ -184,13 +185,24 @@ with sync_playwright() as p:
         stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
         # No dirty records: a timer-driven push must not move the timestamp or use the network.
         calls=ev('T.calls()');ev('T.noOpPush()');assert ev('T.calls()')==calls and ev('T.status().last')==stamp
-        ev('T.openDetails()')
-        assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
-        assert page.locator('#sync-pending').inner_text().startswith('0件') and page.locator('#sync-receive').inner_text()=='0件'
-        scope_text=page.locator('#sync-details-list + p').inner_text()
+        page.locator('#bDocs').click()
+        page.get_by_role('menuitem',name='ヘルプ',exact=True).click()
+        assert page.locator('.common-help-table').is_visible()
+        assert '設定からZIP形式' in page.locator('.common-help-table').inner_text()
+        page.locator('#hpClose').click()
+        page.locator('#bDocs').click()
+        page.get_by_role('menuitem',name='設定',exact=True).click()
+        page.get_by_role('heading',name='バックアップ',exact=True).wait_for(state='visible')
+        assert page.get_by_role('heading',name='データ管理',exact=True).is_visible()
+        assert page.locator('#settings-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#settings-last').inner_text())
+        assert not page.locator('#settings-pending').is_visible() and not page.locator('#settings-receive').is_visible()
+        assert ev('T.detailFixture(1,false)')=={'pending':True,'receive':False}
+        assert ev('T.detailFixture(0,true)')=={'pending':False,'receive':True}
+        assert ev('T.detailFixture(0,false)')=={'pending':False,'receive':False}
+        scope_text=page.locator('#settings-scope').inner_text()
         assert '同期対象：原稿' in scope_text and '端末のみ：履歴・ゴミ箱' in scope_text
         n=ev('T.listenCount()');posts=sum(x['method']=='POST' for x in ev('T.calls()'))
-        page.locator('#sync-detail-now').click();page.wait_for_function(f'T.listenCount()>{n}')
+        page.locator('#settings-now').click();page.wait_for_function(f'T.listenCount()>{n}')
         assert not ev('T.status().ready') and ev('T.status().last')==stamp
         ev('T.manual()');assert ev('T.listenCount()')==n+1
         ev("T.notify([],[],{fromCache:true})");assert ev('T.status().last')==stamp
@@ -199,7 +211,7 @@ with sync_playwright() as p:
         assert sum(x['method']=='POST' for x in ev('T.calls()'))==posts
         stamp=ev('T.status().last')
         ev('T.offline(true)');ev('T.manual()');assert ev('T.listenCount()')==n+1 and ev('T.status().last')==stamp;ev('T.offline(false)')
-        page.locator('#sync-detail-close').click()
+        page.locator('#pClose').click()
         ev("T.owner('wrong')");ev('T.manual()');assert ev('T.status().last')==0 and ev('T.listenCount()')==n+1
         ev("T.owner('same')");assert ev('T.status().last')==stamp
         ev("T.editId('second','manual local edit')");assert ev('T.status().last')==stamp and ev('T.status().unsent')==1

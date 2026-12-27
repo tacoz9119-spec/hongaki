@@ -1010,6 +1010,40 @@ g.BackupV1={MAX,fail,obj,arr,id,str,clone,checked,parse,canonical,strip,unique,n
 })(globalThis);
 </script>
 <script>if('serviceWorker' in navigator){ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }</script>
+<style id="common-management-style">
+.common-settings{--cm-line:var(--line,var(--edge,#8885));--cm-fg:var(--fg,var(--ink,CanvasText));--cm-muted:var(--muted,GrayText);--cm-surface:var(--surface,var(--paper,Canvas));--cm-danger:var(--danger,var(--accent,#b3261e))}
+.common-settings .cm-group{margin:0 0 20px}
+.common-settings .cm-group>h3{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:0 0 6px;padding:0;text-align:left}
+.common-settings .cm-box{display:block;border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;margin:0;padding:0}
+.common-settings .cm-box>.cm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;margin:0;border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;color:var(--cm-fg);text-align:left;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+.common-settings .cm-box>.cm-row:last-child{border-bottom:0}
+.common-settings .cm-box>.cm-row[hidden],.common-settings [hidden]{display:none!important}
+.common-settings button.cm-row,.common-settings label.cm-row{cursor:pointer}
+.common-settings button.cm-row:hover,.common-settings label.cm-row:hover{background:color-mix(in srgb,var(--cm-fg) 5%,transparent)}
+.common-settings button.cm-row:disabled{opacity:.5;cursor:default}
+.common-settings .cm-row:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.common-settings .cm-value{color:var(--cm-muted);text-align:right;overflow-wrap:anywhere;min-width:0}
+.common-settings .cm-label{min-width:0;overflow-wrap:anywhere}
+.common-settings .cm-danger{color:var(--cm-danger)!important}
+.common-settings .cm-note{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:8px 0 0;overflow-wrap:anywhere}
+.common-help-table{width:100%;border-collapse:collapse;table-layout:fixed;font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--fg,var(--ink,CanvasText))}
+.common-help-table th,.common-help-table td{padding:9px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--line,var(--edge,#8885));overflow-wrap:anywhere}
+.common-help-table th{font-weight:400;color:var(--muted,GrayText);width:34%;padding-right:12px}
+.common-help-table tr:last-child>*{border-bottom:0}
+@media(max-width:480px){.common-settings .cm-box>.cm-row{min-height:48px;font-size:16px}.common-help-table{font-size:14px}}
+
+.common-settings .cm-box>.cm-row::before,.common-settings .cm-box>.cm-row::after{content:none!important}
+.common-settings .cm-box>.cm-row:has(+ input[type=file]){border-bottom:0}
+.common-settings .sform .lst,.common-settings .sync-list,.common-settings .lgbox,.common-settings #syFields{border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;box-sizing:border-box;width:100%}
+.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{height:44px!important;min-height:44px!important;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif!important}
+.common-settings .sform .lst>.fi,.common-settings .sync-list>.sf{min-height:44px!important}
+.common-settings .lglinks,.common-settings .linkish{margin-top:8px}
+.common-settings .lglinks button,.common-settings button.linkish{font-size:13px!important}
+.common-settings .cm-box>.cm-row .cm-label{flex:0 1 auto}
+.common-settings .cm-box>.cm-row .cm-value{flex:0 1 auto}
+#docsPanel .panel.common-settings,#scrim .dlg.common-settings{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box}
+@media(max-width:480px){.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:16px!important;min-height:48px!important}}
+</style>
 </head>
 <body>
 <script>/* 端末内の設定の保存名を「genko-…」から「hongaki-…」に変えた（Version 1.36）。古い名前の設定があれば移す */
@@ -1125,17 +1159,11 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <button id="bFocusOff" type="button" aria-label="集中モードを終える" title="集中モードを終える"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg></button>
 <div id="syncOwnerLock" hidden style="position:fixed;inset:0;z-index:5000;padding:32px;background:Canvas;color:CanvasText"><p id="syncOwnerMessage" role="status">読み込み中…</p><button type="button" id="syncOwnerLogin" hidden>ログイン・設定</button></div>
 <style>body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style),body.sync-owner-locked > :not(#syncOwnerLock):not(#docsPanel):not(script):not(style) *{visibility:hidden!important;pointer-events:none!important}#syncOwnerLock[hidden],#syncOwnerLogin[hidden]{display:none!important}body.sync-owner-locked #docsPanel{z-index:5001}</style>
-<style>.sync-details-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 14px}.sync-details-list dt{font-size:0.85em;opacity:.8}.sync-details-list dd{margin:0 0 8px;overflow-wrap:anywhere;font-weight:500}.sync-details-list dd:last-child{margin-bottom:0}</style><div class="scrim" id="syncDetails" hidden>
- <div class="panel" role="dialog" aria-modal="true" aria-labelledby="syncDetailsTitle">
-  <div class="phead"><h2 id="syncDetailsTitle">同期の詳細</h2><button class="pclose" id="sync-detail-close" type="button" aria-label="閉じる">×</button></div>
-  <div class="pgroup"><dl class="sync-details-list" id="sync-details-list"><dt>今の状態</dt><dd id="sync-details-status" role="status"></dd><dt>最終同期確認（この端末）</dt><dd id="sync-last"></dd><dt>送信未確認</dt><dd id="sync-pending"></dd><dt>受信エラー</dt><dd id="sync-receive"></dd></dl><p class="small">同期対象：原稿<br>端末のみ：履歴・ゴミ箱</p><div class="cbtns"><button class="tbtn go" id="sync-detail-now" type="button">今すぐ同期</button></div></div>
- </div>
-</div>
 <div class="scrim" id="docsPanel" hidden>
-  <div class="panel" role="dialog" aria-labelledby="docsTitle">
-    <div class="phead"><h2 id="docsTitle">同期</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
-    <div class="pgroup" id="syncGroup">
-      <div class="small" id="syncOff" hidden>同期未設定のため、この端末にのみ保存されます。</div>
+  <div class="panel common-settings" role="dialog" aria-labelledby="docsTitle">
+    <div class="phead"><h2 id="docsTitle">設定</h2><button id="pClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
+    <div id="settings-data"><section class="cm-group" ><h3>バックアップ</h3><div class="cm-box"><button type="button" class="cm-row" data-setting-action="backup">バックアップを保存</button><button type="button" class="cm-row" data-setting-action="restore">バックアップから読み込む</button></div></section><section class="cm-group" ><h3>データ管理</h3><div class="cm-box"><button type="button" class="cm-row" data-setting-action="trash">ゴミ箱</button><button type="button" class="cm-row" data-setting-action="rescue">編集中の原稿を緊急退避</button></div></section></div><div class="pgroup cm-group" id="syncGroup"><h3>同期</h3><p class="cm-note" id="settings-auth-wait" hidden>ログイン状態を確認中…</p>
+      <div class="small cm-note" id="syncOff" hidden>同期未設定のため、この端末にのみ保存されます。</div>
       <div id="syncOut" class="sybox" hidden>
         <div id="syFields"></div>
         <div class="lglinks">
@@ -1143,8 +1171,11 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
           <button id="sySignup" type="button" class="lnk">新規登録</button>
         </div>
         <div class="small err" id="syMsg" role="status"></div>
-      </div>
-    </div>
+      </div><p class="cm-note" id="settings-signedout" hidden></p><div id="settings-active" hidden><div class="cm-box"><div class="cm-row"><span class="cm-label" id="settings-email"></span><span class="cm-value" id="settings-status" role="status"></span></div>
+<div class="cm-row"><span class="cm-label">最終同期確認（この端末）</span><span class="cm-value" id="settings-last"></span></div>
+<div class="cm-row" hidden><span class="cm-label">送信未確認</span><span class="cm-value" id="settings-pending"></span></div>
+<div class="cm-row" hidden><span class="cm-label">受信エラー</span><span class="cm-value" id="settings-receive"></span></div><button type="button" class="cm-row" id="settings-now">今すぐ同期</button><button type="button" class="cm-row cm-danger" id="settings-logout">ログアウト</button></div><p class="cm-note" id="settings-scope">同期対象：原稿<br>端末のみ：履歴・ゴミ箱</p></div>
+    </div><p class="cm-note" id="settings-version">Version 1.97.3</p>
   </div>
 </div>
 <div class="scrim" id="manPanel" hidden>
@@ -1182,7 +1213,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 <div class="scrim" id="helpPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="helpTitle">
     <div class="phead"><h2 id="helpTitle">ヘルプ</h2><button id="hpClose" type="button" class="pclose" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button></div>
-    <table class="htbl">
+    <table class="htbl common-help-table">
       <tr><th scope="row">柱・ト書き・セリフ</th><td>帯のボタン、または⌘1・⌘2・⌘3で行の種類を変更</td></tr>
       <tr><th scope="row">ルビ</th><td>文字を選択して帯の「ルビ」。記法：｜親文字《よみ》。読みを押すと修正・解除</td></tr>
       <tr><th scope="row">元に戻す</th><td>⌘Z（やり直し：⇧⌘Z）</td></tr>
@@ -1199,14 +1230,15 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">読み込み・書き出し</th><td>原稿メニューでテキストの読み込み・書き出し、PDF（A4横・400字）、本文コピー</td></tr>
       <tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は原稿を同期。履歴・ゴミ箱は端末のみ</td></tr>
       <tr><th scope="row">以前の版</th><td>原稿メニューから自動保存された版を確認・復元。重要な版は固定保存できる</td></tr>
-      <tr><th scope="row">ゴミ箱</th><td>削除した原稿を原則30日間保管。復元・完全削除が可能</td></tr>
-      <tr><th scope="row">バックアップ</th><td>原稿メニューからZIP形式で保存・読み込み。旧JSONにも対応</td></tr>
+      <tr><th scope="row">ゴミ箱</th><td>設定から削除した原稿を確認。原則30日間保管し、復元・完全削除が可能</td></tr>
+      <tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr>
+    <tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の原稿をJSON形式で退避</td></tr>
     </table>
   </div>
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.2</span>
+  <span id="appVer">Version 1.97.3</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pCopy" type="button">本文をコピー</button>
@@ -2101,6 +2133,8 @@ function stopSync(){
 function ownerLocked(){return ownerClaiming||ownerBinding.kind==='checking'||ownerBinding.kind==='error'||ownerBinding.kind==='bound'&&(!authKnown||!ownerBinding.matches(uid,CFG?.projectId)||auth?.currentUser?.uid!==uid)}
 function updateOwnerLock(){
  const locked=ownerLocked(),notice=$('syncOwnerLock');document.body.classList.toggle('sync-owner-locked',locked);
+ if($('settings-data'))$('settings-data').hidden=locked;
+ if(locked&&$('settings-active'))$('settings-active').hidden=true;
  notice.hidden=!locked;$('syncOwnerMessage').textContent=ownerBinding.kind==='error'?ownerErrorMessage():(!authKnown||ownerClaiming||ownerBinding.kind==='checking')?'読み込み中…':'この端末の原稿はアカウントに関連付けられています。元のアカウントでログインしてください。';
  $('syncOwnerLogin').hidden=!locked||!authKnown||ownerClaiming||ownerBinding.kind==='checking'||ownerBinding.kind==='error';
  for(const e of document.body.children)if(e!==notice&&e.id!=='docsPanel'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName)){if(locked){if(!e.inert)e.dataset.ownerInert='1';e.inert=true}else if(e.dataset.ownerInert){e.inert=false;delete e.dataset.ownerInert}}
@@ -3356,7 +3390,7 @@ function refreshPanel(){ if(!$('docsPanel').hidden||!$('manPanel').hidden) rende
 function renderList(){
   const F=fronts(); $('pHnum').checked=!!notes.hnum; $('pCover').checked=cover; $('pCoverRed').checked=!!notes.coverRed; $('pCoverRed').disabled=!cover; $('pCast').checked=!!F.cast; $('pSyn').checked=!!F.syn;
   /* 同期 */
-  $('syncOff').hidden=!!CFG; $('syncOut').hidden=!CFG||!!uid; $('docsTitle').textContent=CFG?'ログイン':'同期';
+  paintCommonSettings($('sSave').textContent);
   /* 原稿の一覧 */
   const items=liveList();
   $('docList').innerHTML=items.map(x=>{
@@ -3365,13 +3399,11 @@ function renderList(){
       `<span class="lt">${esc(t||'無題')}</span><span class="lm">${n.toLocaleString('ja-JP')}字・${fmtShort(x.updatedAt)}${x.dirty&&CFG&&!x.sample?'・同期待ち':''}</span></button></li>`;
   }).join('');
 }
-async function openSync(){ ta.blur(); $('syMsg').textContent=''; await saveLocalNow(); $('docsPanel').hidden=false; renderList(); }
+async function openSync(){ ta.blur(); $('syMsg').textContent=''; try{await saveLocalNow()}catch(e){} $('docsPanel').hidden=false; renderList(); }
 async function openMan(){ ta.blur(); await saveLocalNow(); $('manPanel').hidden=false; renderList(); }
 const prepMenu=async()=>{ try{ await saveLocalNow(); }catch(e){} };
 /* 「その他」メニューの同期の行：設定なし→「同期」、未ログイン→「ログイン」、ログイン中→「今すぐ同期」「ログアウト」（Version 1.71） */
-const syncRows=()=>!CFG?[{open:openSync,label:'同期',hint:'同期なし'}]
-  :!uid?[{open:openSync,label:'ログイン'}]
-  :[{open:openSyncDetails,label:'同期の詳細',hint:$('sSave').textContent},{act:'syNow',label:'今すぐ同期'},{act:'syLogout',label:'ログアウト',hint:userEmail||''}];
+const syncRows=()=>[{open:openSync,label:'設定'}];
 function closeDP(){ ['docsPanel','manPanel','delPanel','helpPanel'].forEach(id=>$(id).hidden=true); }
 $('mpClose').addEventListener('click',()=>$('manPanel').hidden=true);
 $('manPanel').addEventListener('click',e=>{ if(e.target===$('manPanel')) $('manPanel').hidden=true; });
@@ -3862,7 +3894,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.2', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.3', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -3956,7 +3988,7 @@ async function doAuth(kind){
   try{
     if(kind==='signup') await FB.createUserWithEmailAndPassword(auth,em,pw);
     else await FB.signInWithEmailAndPassword(auth,em,pw);
-    $('syPass').value=''; $('docsPanel').hidden=true; toast(kind==='signup'?'登録しました。同期を始めます':'ログインしました。同期を始めます');
+    if($('syPass'))$('syPass').value=''; $('docsPanel').hidden=true; toast(kind==='signup'?'登録しました。同期を始めます':'ログインしました。同期を始めます');
   }catch(e){ $('syMsg').textContent=authMsg(e); }
 }
 $('sySignup').addEventListener('click',()=>doAuth('signup'));
@@ -3966,22 +3998,31 @@ $('syForgot').addEventListener('click',async()=>{
   try{ await FB.sendPasswordResetEmail(auth,em); $('syMsg').textContent='パスワード再設定のメールを送りました'; }
   catch(e){ $('syMsg').textContent=authMsg(e); }
 });
-function paintSyncDetails(status){
- const panel=document.getElementById('sync-details-list');if(!panel||panel.nodeType!==1)return;
- if(!currentSyncIdentity()){document.getElementById('syncDetails').hidden=true;return}
- for(const [id,value] of [['sync-details-status',status],['sync-last',syncLastText()],['sync-pending',syncPendingText()],['sync-receive',syncReceiveText()]]){
-  const el=document.getElementById(id);if(el)el.textContent=value;
+
+function paintSyncDetails(status){paintCommonSettings(status)}
+function paintCommonSettings(status){
+ const active=document.getElementById('settings-active');if(!active)return;
+ const locked=ownerLocked(), signed=!!currentSyncIdentity()&&!locked;
+ const data=document.getElementById('settings-data');if(data)data.hidden=locked;
+ active.hidden=!signed;
+ const configured=!!CFG, waiting=configured&&!authKnown;
+ $('syncOff').hidden=configured;$('settings-auth-wait').hidden=!waiting;
+ $('syncOut').hidden=!configured||waiting||signed;
+ const out=$('settings-signedout');out.hidden=!configured||waiting||signed;out.textContent='今の状態：'+status;
+ if(!signed)return;
+ for(const [id,value,hide] of [['settings-email',userEmail||'',false],['settings-status',status,false],['settings-last',syncLastText(),false],['settings-pending',syncPendingText(),pendingSyncCount()===0],['settings-receive',syncReceiveText(),!remoteErrors.size&&!remoteListenError]]){
+  const el=document.getElementById(id);if(el){el.textContent=value;if(id==='settings-pending'||id==='settings-receive')el.parentElement.hidden=hide}
  }
- const b=document.getElementById('sync-detail-now');if(b)b.disabled=manualSyncBusy;
+ document.getElementById('settings-now').disabled=manualSyncBusy;
 }
-function openSyncDetails(){
- if(ownerLocked()||!currentSyncIdentity())return;
- ta.blur();$('syncDetails').hidden=false;updateSave();$('sync-detail-close').focus();
-}
-$('sync-detail-close').addEventListener('click',()=>$('syncDetails').hidden=true);
-$('syncDetails').addEventListener('click',e=>{if(e.target===$('syncDetails'))$('syncDetails').hidden=true});
-$('syncDetails').addEventListener('keydown',e=>{if(e.key==='Escape'){$('syncDetails').hidden=true;e.stopPropagation()}});
-$('sync-detail-now').addEventListener('click',()=>syncNow());
+
+$('settings-data').addEventListener('click',e=>{
+ const a=e.target.closest('[data-setting-action]');if(!a||ownerLocked())return;
+ const map={backup:'pBackup',restore:'pRestore',trash:'pTrash',rescue:'pRescue'};
+ $('docsPanel').hidden=true;$(map[a.dataset.settingAction]).click();
+});
+$('settings-now').addEventListener('click',()=>syncNow());
+$('settings-logout').addEventListener('click',()=>{$('docsPanel').hidden=true;$('syLogout').click()});
 async function syncNow(){
  if(ownerLocked()||!currentSyncIdentity()){toast('ログインしてから同期してください。');return}
  if(!navigator.onLine||mode==='offline'){toast('オフラインのため同期できません。');return}
@@ -4448,10 +4489,6 @@ const MENUS={
       {act:'pCopy',label:'本文をコピー'},
       '-',
       {act:'pHist',label:'以前の版'},
-      {act:'pBackup',label:'バックアップを保存'},
-      {act:'pRestore',label:'バックアップから読み込む'},
-      {act:'pTrash',label:'ゴミ箱'},
-      {act:'pRescue',label:'編集中の原稿を緊急退避',danger:saveErr==='local'},
       '-',
       {open:()=>{ ta.blur(); $('delName').textContent=title||'無題'; $('delPanel').hidden=false; },label:'この原稿を削除',danger:true}
     ];

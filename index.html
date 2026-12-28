@@ -1491,7 +1491,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">ルビ</th><td>文字を選択して帯の「ルビ」。記法：｜親文字《よみ》。読みを押すと修正・解除</td></tr>
       <tr><th scope="row">元に戻す</th><td>⌘Z（やり直し：⇧⌘Z）</td></tr>
       <tr><th scope="row">ページの移動</th><td>帯の矢印で1ページまたは10ページずつ移動</td></tr>
-      <tr><th scope="row">柱の一覧</th><td>柱タブで場面へ移動。行を長押しして場面ごと並び替え</td></tr>
+      <tr><th scope="row">柱の一覧</th><td>柱タブで場面へ移動。行をドラッグして場面ごと並び替え（タッチでは長押し）</td></tr>
       <tr><th scope="row">人物</th><td>人物タブで人物を登録。セリフのある人物と場面を確認</td></tr>
       <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。書き出しには含めない</td></tr>
       <tr><th scope="row">検索</th><td>検索タブまたは⌘F。Enterで次へ、⇧Enterで前へ。置き換えも可能</td></tr>
@@ -4039,12 +4039,12 @@ function moveScene(k,t){
   caret=paraStart(dest); render(); showCaretPage();
   toast('「'+(items[k].text||'柱')+'」の場面を移しました（「元に戻す」で戻せます）',3500);
 }
-/* Hold to reorder: normal tap/scroll until a stationary 500 ms hold.
+/* Reorder: mouse drag after 4 px; touch tap/scroll until a 400 ms hold.
    Touch Events let the first move after the hold cancel native scrolling
    without disabling scrolling (touch-action:none) on the whole list. */
 function installHoldDrag(root, pick, lift, move, drop){
   let pending=null, suppressed=null;
-  const HOLD=500, SLOP=8;
+  const HOLD=400, TOUCH_SLOP=12, MOUSE_START=4, TOUCH_MOVE=8;
   function attached(p){return p.item.isConnected&&root.contains(p.item)}
   function finish(apply){
     const p=pending;if(!p)return;
@@ -4055,17 +4055,24 @@ function installHoldDrag(root, pick, lift, move, drop){
     if(pending||!item)return;
     suppressed=null;
     const p=pending={item,id,x,y,touch,active:false,moved:false,timer:0};
-    p.timer=setTimeout(()=>{
-      if(pending!==p||!attached(p)){if(pending===p)finish(false);return}
-      p.active=lift(item,x,y)!==false;
-      if(!p.active)finish(false);
-    },HOLD);
+    if(touch)p.timer=setTimeout(()=>activate(p),HOLD);
+  }
+  function activate(p){
+    if(pending!==p)return false;
+    if(!attached(p)){finish(false);return false}
+    p.active=lift(p.item,p.x,p.y)!==false;
+    if(!p.active)finish(false);
+    return p.active;
   }
   function motion(x,y,e){
     const p=pending;if(!p)return;
     if(!attached(p)){finish(false);return}
-    if(!p.active){if(Math.hypot(x-p.x,y-p.y)>SLOP)finish(false);return}
-    if(Math.hypot(x-p.x,y-p.y)>SLOP)p.moved=true;
+    const distance=Math.hypot(x-p.x,y-p.y);
+    if(!p.active){
+      if(p.touch){if(distance>TOUCH_SLOP)finish(false);return}
+      if(distance<MOUSE_START||!activate(p))return;
+    }
+    if(distance>=(p.touch?TOUCH_MOVE:MOUSE_START))p.moved=true;
     if(e.cancelable)e.preventDefault();
     else if(p.touch){finish(false);return}
     move(x,y);
@@ -4336,7 +4343,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.18', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.19', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

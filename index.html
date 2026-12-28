@@ -121,10 +121,8 @@ main{flex:1 1 auto;min-width:0;padding-left:max(16px,env(safe-area-inset-left,0p
 #olList li.cur button{background:var(--desk)}
 #olList{position:relative}
 #olList li{display:flex;align-items:stretch}
-#olList li>button[data-i]{flex:1 1 auto;min-width:0}
-#olList .grip{flex:1 0 18px;width:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;opacity:.55}
-#olList li:hover .grip,#olList li.cur .grip{opacity:1}
-#olList .grip:active{cursor:grabbing}
+#olList li>button[data-i]{flex:1 1 auto;min-width:0;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#olList.sorting li>button[data-i]{cursor:grabbing}
 /* 並べ替え：つかんだ行は少し浮かせて指やマウスについて動かし、ほかの行はなめらかにずらして、入る位置にすき間を空ける */
 #olList.sorting li{transition:transform .16s ease}
 #olList.sorting li.dragging{transition:none;position:relative;z-index:2;background:var(--paper);border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.14)}
@@ -586,7 +584,7 @@ html.ipad .mm .mrow,html.ipad .mm .mcho,html.ipad .mm .mcho button{height:40px;m
 #cmpBody .hunk{border-radius:5px}
 .sybox input,.rbread,.fbox input,.nbox textarea,#fbText{border-radius:5px}
 #olList button,#pplList .pn,#rList button,#fList button,#lList button,#olList.sorting li.dragging{border-radius:5px}
-.panel button,.frow button,#ctxMenu button,#olList .grip{border-radius:4px}
+.panel button,.frow button,#ctxMenu button{border-radius:4px}
 /* ===== メニューとボックスの見直し（Version 1.71。Bunpitu 1.31 と同じ） ===== */
 /* 見出しの右の「閉じる」は×のアイコン */
 .panel .phead button.pclose{flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0!important;border-radius:4px;
@@ -1493,7 +1491,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">ルビ</th><td>文字を選択して帯の「ルビ」。記法：｜親文字《よみ》。読みを押すと修正・解除</td></tr>
       <tr><th scope="row">元に戻す</th><td>⌘Z（やり直し：⇧⌘Z）</td></tr>
       <tr><th scope="row">ページの移動</th><td>帯の矢印で1ページまたは10ページずつ移動</td></tr>
-      <tr><th scope="row">柱の一覧</th><td>柱タブで場面へ移動。つまみをドラッグして場面ごと並び替え</td></tr>
+      <tr><th scope="row">柱の一覧</th><td>柱タブで場面へ移動。行を長押しして場面ごと並び替え</td></tr>
       <tr><th scope="row">人物</th><td>人物タブで人物を登録。セリフのある人物と場面を確認</td></tr>
       <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。書き出しには含めない</td></tr>
       <tr><th scope="row">検索</th><td>検索タブまたは⌘F。Enterで次へ、⇧Enterで前へ。置き換えも可能</td></tr>
@@ -2995,7 +2993,7 @@ function updatePanels(){
     olSig=sig; olItems=items;
     $('olCount').textContent=items.length?items.length+'場面':'';
     $('olList').innerHTML=items.map((x,k)=>{
-      return `<li><button type="button" data-i="${x.i}"><span class="ol-leading"><span class="n">${k+1}</span><span class="grip" title="ドラッグして場面を並べ替える" aria-label="場面を並べ替える"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></span><span class="t">${esc(x.text||'（柱の文言なし）')}</span><span class="m">${posLabel(x.c)}・${(x.len/PER).toFixed(1)}枚</span></button></li>`;
+      return `<li><button type="button" data-i="${x.i}" aria-keyshortcuts="ArrowUp ArrowDown"><span class="ol-leading"><span class="n">${k+1}</span></span><span class="t">${esc(x.text||'（柱の文言なし）')}</span><span class="m">${posLabel(x.c)}・${(x.len/PER).toFixed(1)}枚</span></button></li>`;
     }).join('');
     $('olEmpty').hidden=items.length>0;
   }
@@ -4041,6 +4039,83 @@ function moveScene(k,t){
   caret=paraStart(dest); render(); showCaretPage();
   toast('「'+(items[k].text||'柱')+'」の場面を移しました（「元に戻す」で戻せます）',3500);
 }
+/* Hold to reorder: normal tap/scroll until a stationary 500 ms hold.
+   Touch Events let the first move after the hold cancel native scrolling
+   without disabling scrolling (touch-action:none) on the whole list. */
+function installHoldDrag(root, pick, lift, move, drop){
+  let pending=null, suppressed=null;
+  const HOLD=500, SLOP=8;
+  function attached(p){return p.item.isConnected&&root.contains(p.item)}
+  function finish(apply){
+    const p=pending;if(!p)return;
+    pending=null;clearTimeout(p.timer);
+    if(p.active){suppressed=p.item;drop(apply&&attached(p),p);}
+  }
+  function begin(item,id,x,y,touch){
+    if(pending||!item)return;
+    suppressed=null;
+    const p=pending={item,id,x,y,touch,active:false,moved:false,timer:0};
+    p.timer=setTimeout(()=>{
+      if(pending!==p||!attached(p)){if(pending===p)finish(false);return}
+      p.active=lift(item,x,y)!==false;
+      if(!p.active)finish(false);
+    },HOLD);
+  }
+  function motion(x,y,e){
+    const p=pending;if(!p)return;
+    if(!attached(p)){finish(false);return}
+    if(!p.active){if(Math.hypot(x-p.x,y-p.y)>SLOP)finish(false);return}
+    if(Math.hypot(x-p.x,y-p.y)>SLOP)p.moved=true;
+    if(e.cancelable)e.preventDefault();
+    else if(p.touch){finish(false);return}
+    move(x,y);
+  }
+  function release(e,apply){
+    if(pending?.active&&e.cancelable)e.preventDefault();
+    finish(apply);
+  }
+  root.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')return;
+    if(e.button!==0||e.isPrimary===false){finish(false);return}
+    if(!pending)suppressed=null;
+    begin(pick(e.target),e.pointerId,e.clientX,e.clientY,false);
+  },true);
+  document.addEventListener('pointermove',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)motion(e.clientX,e.clientY,e)},true);
+  document.addEventListener('pointerup',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)release(e,true)},true);
+  document.addEventListener('pointercancel',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)release(e,false)},true);
+  root.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){finish(false);return}
+    if(!pending)suppressed=null;
+    const t=e.changedTouches[0];if(t)begin(pick(e.target),t.identifier,t.clientX,t.clientY,true);
+  },{capture:true,passive:true});
+  root.addEventListener('touchmove',e=>{
+    if(!pending?.touch)return;
+    if(e.touches.length!==1){finish(false);return}
+    const t=Array.from(e.changedTouches).find(t=>t.identifier===pending.id);
+    if(t)motion(t.clientX,t.clientY,e);
+  },{capture:true,passive:false});
+  root.addEventListener('touchend',e=>{
+    if(pending?.touch&&Array.from(e.changedTouches).some(t=>t.identifier===pending.id))release(e,true);
+  },{capture:true,passive:false});
+  root.addEventListener('touchcancel',e=>{if(pending?.touch)release(e,false)},{capture:true,passive:false});
+  // A scroll before the hold, secondary touch, lost window or Esc cancels.
+  document.addEventListener('scroll',()=>{if(pending&&!pending.active)finish(false)},{capture:true,passive:true});
+  document.addEventListener('touchstart',e=>{if(pending&&e.touches.length!==1)finish(false)},{capture:true,passive:true});
+  window.addEventListener('blur',()=>finish(false));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pending){e.preventDefault();e.stopPropagation();finish(false)}},true);
+  root.addEventListener('contextmenu',e=>{
+    if((pending?.touch&&pending.item.contains(e.target))||(suppressed&&suppressed.contains(e.target)&&e.pointerType==='touch')){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+  root.addEventListener('click',e=>{
+    if(!suppressed||e.detail===0)return;
+    // A fresh pointer/touch down clears this, so only the click following
+    // the completed (or canceled) drag is suppressed, not the next tap.
+    suppressed=null;e.preventDefault();e.stopImmediatePropagation();
+  },true);
+}
 {
   /* つかんだときの各行の位置（一覧の中の座標）と高さを覚えておき、指やマウスの動きとスクロール量から、
      つかんだ行の位置と、並べ替えたあとの位置（to）を計算する */
@@ -4061,38 +4136,45 @@ function moveScene(k,t){
       li.style.transform=sh?'translateY('+sh+'px)':''; });
   };
   const clear=d=>{ list.classList.remove('sorting'); d.lis.forEach(li=>{ li.style.transform=''; li.classList.remove('dragging'); }); };
-  list.addEventListener('pointerdown',e=>{
-    const g=e.target.closest('.grip'); if(!g) return;
-    e.preventDefault(); e.stopPropagation();
-    const lis=[...list.children].filter(x=>x.tagName==='LI'), li=g.closest('li'), k=lis.indexOf(li); if(k<0) return;
+  installHoldDrag(list, target=>{
+    const b=target.closest('button[data-i]');
+    return b&&list.contains(b)&&list.children.length>1?b.closest('li'):null;
+  }, (li,x,y)=>{
+    if(drag)return false;
+    const lis=[...list.children].filter(x=>x.tagName==='LI'), k=lis.indexOf(li); if(k<0||lis.length<2)return false;
     const gap=parseFloat(getComputedStyle(list).rowGap)||0;
-    drag={k,to:k,lis,id:e.pointerId,sc:scroller(list),y0:e.clientY,y:e.clientY,
+    drag={k,to:k,lis,sc:scroller(list),y0:y,y:y,
       top:lis.map(x=>x.offsetTop),h:lis.map(x=>x.offsetHeight),H:li.offsetHeight+gap};
     drag.s0=scrollTop();
-    list.classList.add('sorting'); li.classList.add('dragging'); g.setPointerCapture(e.pointerId);
-  });
-  list.addEventListener('pointermove',e=>{
-    if(!drag||e.pointerId!==drag.id) return;
-    drag.y=e.clientY;
+    list.classList.add('sorting'); li.classList.add('dragging');
+  }, (x,y)=>{
+    if(!drag)return;
+    drag.y=y;
     /* 一覧の上下の端に近づいたら、一覧をスクロールする */
-    if(drag.sc){ const r=drag.sc.getBoundingClientRect(); if(e.clientY<r.top+30) drag.sc.scrollTop-=12; else if(e.clientY>r.bottom-30) drag.sc.scrollTop+=12; }
+    if(drag.sc){ const r=drag.sc.getBoundingClientRect(); if(y<r.top+30) drag.sc.scrollTop-=12; else if(y>r.bottom-30) drag.sc.scrollTop+=12; }
     update();
-  });
-  const end=e=>{
-    if(!drag||e.pointerId!==drag.id) return;
+  }, (apply,p)=>{
+    apply=apply&&p.moved;
+    if(!drag)return;
     const d=drag; drag=null;
-    if(e.type==='pointerup'&&d.to!==d.k){
+    if(apply&&d.to!==d.k){
       /* ずらした行が元の位置へ戻る動きを見せずに、並べ替えた一覧に描き直す */
       d.lis.forEach(li=>li.style.transition='none'); clear(d); void list.offsetHeight; d.lis.forEach(li=>li.style.transition='');
       moveScene(d.k,d.to>d.k?d.to+1:d.to);
     } else {
       /* 元の位置のまま離したときは何も変えず、ずらした行もなめらかに元へ戻す */
       d.lis[d.k].classList.remove('dragging'); d.lis.forEach(li=>{ li.style.transform=''; });
-      setTimeout(()=>{ if(!drag) list.classList.remove('sorting'); },180);
+      list.classList.remove('sorting');
     }
-  };
-  list.addEventListener('pointerup',end); list.addEventListener('pointercancel',end);
-  list.addEventListener('click',e=>{ if(e.target.closest('.grip')){ e.preventDefault(); e.stopPropagation(); } },true);
+  });
+  list.addEventListener('keydown',e=>{
+    const b=e.target.closest('button[data-i]');if(!b||!['ArrowUp','ArrowDown'].includes(e.key))return;
+    const k=[...list.children].indexOf(b.closest('li')),j=k+(e.key==='ArrowUp'?-1:1);
+    if(k<0||j<0||j>=list.children.length)return;
+    e.preventDefault();e.stopPropagation();
+    moveScene(k,j>k?j+1:j);
+    list.children[j]?.querySelector('button[data-i]')?.focus({preventScroll:true});
+  });
 }
 /* 左パネル（上部に固定）のボタンも同じ理由で、押してもフォーカスを移さない */
 $('outline').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
@@ -4254,7 +4336,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.17', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.18', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

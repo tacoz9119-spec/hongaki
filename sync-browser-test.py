@@ -61,6 +61,9 @@ function snapshot(ids,changes=ids,meta={}){
  return {docs:ids.map(d),metadata:meta,docChanges:()=>changes.map(id=>({doc:d(id)}))};
 }
 window.T={
+ lintFixture:()=>vaultRestore({id:'lint-fixture',title:'校正テスト',d:'　'+'文字'.repeat(22)+'、、続き',y:'n',p:'',n:{},m:{},cv:false},'lint-fixture'),
+ lintState:()=>{const tmp=document.createElement('template');tmp.innerHTML=spanBoxes(lints.slice(0,2000).map(x=>[x.a,x.b]));const styles=el=>Array.from(el.children,x=>x.getAttribute('style'));const actual=styles(lintLayer),expected=styles(tmp.content);return {count:lints.length,actual,expected,aligned:JSON.stringify(actual)===JSON.stringify(expected),sig:lintSig,per:PER,rows:ROWS,text:doc.join('')}},
+ lintFormat:()=>setType('togaki'),
  ready:()=>idb&&curId&&recs.size&&authKnown,
  start:fixtureStart,ownerState:()=>({kind:ownerBinding.kind,reason:ownerBinding.reason,uid:ownerBinding.owner(),locked:ownerLocked(),authKnown}),
  marker:()=>tx("kv","readonly",s=>s.get(OWNER_KEY)),mirror:()=>localStorage.getItem(OWNER_MIRROR),
@@ -125,6 +128,29 @@ with sync_playwright() as p:
         page.goto(base+'/index.html',wait_until='domcontentloaded')
         page.wait_for_function('window.T && T.ready()',timeout=20000)
     def row(id='item'):return next(x for x in ev('T.rows()') if x['id']==id)
+    # Isolate the targeted proof-mark reflow regression before the sync fixtures.
+    page.set_viewport_size({'width':1280,'height':850})
+    load();ev('T.start(null)');ev('T.lintFixture()')
+    page.wait_for_function('T.lintState().count===1 && T.lintState().aligned',timeout=5000)
+    before=ev('T.lintState()')
+    ev("document.querySelector('#sizeSel [data-size=l]').click()")
+    assert ev('T.lintState()')['aligned']
+    page.set_viewport_size({'width':960,'height':650})
+    page.wait_for_function("previous=>T.lintState().aligned && JSON.stringify(T.lintState().expected)!==JSON.stringify(previous)",arg=before['expected'],timeout=5000)
+    resized=ev('T.lintState()')
+    ev('T.lintFormat()')
+    page.wait_for_function("previous=>T.lintState().aligned && JSON.stringify(T.lintState().expected)!==JSON.stringify(previous)",arg=resized['expected'],timeout=5000)
+    final=ev('T.lintState()')
+    assert final['sig']==before['sig'] and final['text']==before['text'],(before,resized,final)
+    assert not errors,errors
+    print('PASS: proofreading marks follow text after layout changes',flush=True)
+    c.close()
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('dialog',lambda d:d.accept())
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()');ev('T.push()')
     assert ev('T.body()')=='alpha' and not row()['dirty'] and row()['syncFP']
     assert row()['n']['memo']=='keep'

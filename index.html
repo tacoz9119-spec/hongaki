@@ -3198,7 +3198,9 @@ function runLint(){
   lintT=setTimeout(()=>{
     lints=findLints();
     const sig=lints.map(x=>x.a+'-'+x.b+x.k).join(',')+'|'+L.mainCol+'|'+doc.length;
-    if(sig!==lintSig){ lintSig=sig; drawLint(); if(tab==='lint') renderLintList(); }
+    if(sig!==lintSig){ lintSig=sig; if(tab==='lint') renderLintList(); }
+    /* 指摘内容が同じでも、字詰め・段落書式で座標は変わる。 */
+    drawLint();
     $('lintBadge')&&($('lintBadge').textContent=lints.length?String(lints.length):'');
   },250);
 }
@@ -4371,7 +4373,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.22', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.23', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

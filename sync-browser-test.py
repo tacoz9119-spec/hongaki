@@ -56,7 +56,7 @@ async function fixtureStart(rows){
   return response({});
  };
 }
-function snapshot(ids,changes=ids,meta={}){
+function fixtureSnapshot(ids,changes=ids,meta={}){
  const d=id=>({id,metadata:{hasPendingWrites:false}});
  return {docs:ids.map(d),metadata:meta,docChanges:()=>changes.map(id=>({doc:d(id)}))};
 }
@@ -89,8 +89,8 @@ window.T={
  readFail:(id,on)=>{const n=root+'/'+id;if(on)badRead.add(n);else badRead.delete(n)},
  hold:id=>{let release;const promise=new Promise(r=>release=r);gate={name:root+'/'+id,promise,release}},
  release:()=>{if(gate){gate.release();gate=null}},
- notify:(ids,changes,meta)=>listener?listener(snapshot(ids,changes,meta)):onRemote(snapshot(ids,changes,meta)),
- begin:(ids,changes,meta)=>{onRemote(snapshot(ids,changes,meta));return T.status()},
+ notify:(ids,changes,meta)=>listener?listener(fixtureSnapshot(ids,changes,meta)):onRemote(fixtureSnapshot(ids,changes,meta)),
+ begin:(ids,changes,meta)=>{onRemote(fixtureSnapshot(ids,changes,meta));return T.status()},
  resetReceive:()=>{stopSync();updateSave()},
  status:()=>{updateSave();return {text:$('sSave').textContent,ready:remoteReady,pending:remotePending,working:remoteWorking,errors:[...remoteErrors.keys()],last:lastSyncConfirmed(),unsent:pendingSyncCount()}},
  detailFixture:(n,err)=>{const p=pendingSyncCount,e=remoteListenError;try{pendingSyncCount=()=>n;remoteListenError=err?Error("fixture"):null;updateSave();return Object.fromEntries(["pending","receive"].map(k=>[k,!document.getElementById("settings-"+k).parentElement.hidden]))}finally{pendingSyncCount=p;remoteListenError=e;updateSave()}},

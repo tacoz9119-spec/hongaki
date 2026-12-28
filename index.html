@@ -810,6 +810,22 @@ body{background:var(--bar)}
 :is(#lList,#lints) .proof-item .k{display:block;font:400 14px/1.5 var(--wu-font);color:var(--accent);white-space:normal;overflow-wrap:anywhere}
 :is(#lList,#lints) .proof-item .s{display:block;font:400 12px/1.5 var(--wu-font);overflow-wrap:anywhere;word-break:normal}
 :is(#lList,#lints) .proof-item mark{background:var(--hit);color:inherit;border-radius:2px;box-shadow:none}
+/* パネル入力欄・件数：人物とメモの共通表示 */
+.panel-entry-head{min-height:32px;gap:8px;padding:0 2px}
+.panel-entry-head b{font:700 14px/1.5 var(--wu-font);color:var(--ink);letter-spacing:0}
+.panel-entry-head small{font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);margin-left:8px}
+.panel-entry-head small:empty{display:none}
+.bform.panel-entry{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 10px 6px;box-sizing:border-box;background:var(--desk);border-radius:5px}
+.bform.panel-entry :is(input,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:400 14px/1.5 var(--wu-font);color:var(--ink);outline:none}
+.bform.panel-entry input{height:30px}
+.bform.panel-entry textarea{min-height:0;resize:none;overflow:hidden}
+.bform.panel-entry :is(input,textarea)::placeholder{color:var(--wu-muted);opacity:.6}
+.bform.panel-entry .hint{margin:0;font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);white-space:normal;overflow-wrap:anywhere;word-break:normal}
+:is(#memoList,#bsMemos) .bform.panel-entry :is(.cops,.bops){display:flex;gap:16px;margin:0}
+:is(#memoList,#bsMemos) .bform.panel-entry :is(.cops,.bops) button{font:400 12px/1.5 var(--wu-font);color:var(--ink);padding:0;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
+:is(#memoList,#bsMemos) .bform.panel-entry :is(.cops,.bops) button:disabled{opacity:.35;cursor:default}
+@media (max-width:719px){.bform.panel-entry :is(input,textarea){font-size:16px}}
+#castList .panel-entry{margin:0}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -1400,7 +1416,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 
   <section class="tab" id="tabPeople" hidden>
     <div class="nbox csec" id="castBox">
-      <div class="chead"><b>人物一覧<small id="castN"></small></b><button type="button" class="add" id="castAdd">＋追加</button></div>
+      <div class="chead panel-entry-head"><b>人物一覧<small id="castN"></small></b><button type="button" class="add" id="castAdd">＋追加</button></div>
       <textarea id="nt-cast" data-key="cast" hidden aria-hidden="true" tabindex="-1"></textarea>
       <div class="clist" id="castList"></div>
     </div>
@@ -1411,7 +1427,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 
   <section class="tab" id="tabNotes" hidden>
     <div class="csec" id="memoBox">
-      <div class="chead"><b>この原稿のメモ<small id="memoN"></small></b><button type="button" class="add" id="memoAdd">＋追加</button></div>
+      <div class="chead panel-entry-head"><b>この原稿のメモ<small id="memoN"></small></b><button type="button" class="add" id="memoAdd">＋追加</button></div>
       <div class="plist" id="memoList"></div>
     </div>
   </section>
@@ -4419,7 +4435,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.25', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.26', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4793,7 +4809,7 @@ function renderCast(force){
   if(f){ f.focus({preventScroll:true}); const q=f.value.length; f.setSelectionRange(q,q); f.scrollIntoView({block:'nearest'}); }
 }
 function castForm(t,edit){
-  return `<div class="bform"><input type="text" value="${esc(t).replace(/"/g,'&quot;')}" placeholder="${edit?'':'名前（例：春野ひかり　高校二年）'}" aria-label="${edit?'人物を直す':'人物を追加'}" autocomplete="off" spellcheck="false">`+
+  return `<div class="bform panel-entry"><input type="text" value="${esc(t).replace(/"/g,'&quot;')}" placeholder="${edit?'':'人物の名前'}" aria-label="${edit?'人物を直す':'人物を追加'}" autocomplete="off" spellcheck="false">`+
     `<div class="hint">${edit?'Enterで決定・Escでやめる':'Enterで追加・Escでやめる'}</div>`+
     (edit?'<div class="cops"><button type="button" class="lnk" data-op="up">上へ</button><button type="button" class="lnk" data-op="down">下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
 }
@@ -4932,10 +4948,10 @@ function setMemo(list){
   memoShown=null; renderMemo();
 }
 function fitMemo(t){ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
-function memoForm(t,edit){
-  return `<div class="bform pedit"><textarea rows="${edit?1:2}" aria-label="${edit?'メモを直す':'メモを追加'}" placeholder="${edit?'':'メモ'}" spellcheck="false">${esc(t)}</textarea>`+
+function memoForm(t,edit,index=-1,count=0){
+  return `<div class="bform pedit panel-entry"><textarea rows="${edit?1:2}" aria-label="${edit?'メモを直す':'メモを追加'}" placeholder="${edit?'':'メモ'}" spellcheck="false">${esc(t)}</textarea>`+
     `<div class="hint">${edit?'Enterで決定':'Enterで追加'}・Shift＋Enterで改行・Escでやめる</div>`+
-    (edit?'<div class="cops"><button type="button" class="lnk" data-op="up">上へ</button><button type="button" class="lnk" data-op="down">下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
+    (edit?'<div class="cops"><button type="button" class="lnk" data-op="up"'+(index<=0?' disabled':'')+'>上へ</button><button type="button" class="lnk" data-op="down"'+(index>=count-1?' disabled':'')+'>下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
 }
 function renderMemo(force){
   if(!$('memoList')) return;
@@ -4943,7 +4959,7 @@ function renderMemo(force){
   if(!force&&memoShown===key) return;
   memoShown=key;
   $('memoN').textContent=L.length?L.length+'件':'';
-  let h=(memoAdding?memoForm('',false):'')+L.map((t,i)=>i===memoEdit?memoForm(t,true):`<button type="button" class="pcard" data-i="${i}">${esc(t)}</button>`).join('');
+  let h=(memoAdding?memoForm('',false):'')+L.map((t,i)=>i===memoEdit?memoForm(t,true,i,L.length):`<button type="button" class="pcard" data-i="${i}">${esc(t)}</button>`).join('');
   memoRendering=true; try{ $('memoList').innerHTML=h; } finally{ memoRendering=false; }
   const f=$('memoList').querySelector('.pedit textarea');
   if(f){ fitMemo(f); f.focus({preventScroll:true}); const q=f.value.length; f.setSelectionRange(q,q); f.scrollIntoView({block:'nearest'}); }

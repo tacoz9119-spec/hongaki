@@ -659,6 +659,10 @@ html[data-theme="dark"] #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #outline .clist .crow{display:block;width:100%;min-height:26px;border:0;border-radius:4px;background:transparent;padding:2px 4px;text-align:left;
   font-size:13px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}
 #outline .clist .crow:hover{background:var(--pill)}
+#outline #castList .crow{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#outline #castList.list-sorting .crow{transition:transform .15s ease}
+#outline #castList .crow.list-dragging{cursor:grabbing;transition:none;position:relative;z-index:2;background:var(--paper);border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.14)}
+
 html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 .clist .bform{background:var(--desk);border-radius:5px;padding:7px 10px;margin:2px 0}
 .clist .bform input{width:100%;height:30px;box-sizing:border-box;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);outline:none;padding:0}
@@ -4123,6 +4127,53 @@ function installHoldDrag(root, pick, lift, move, drop){
     suppressed=null;e.preventDefault();e.stopImmediatePropagation();
   },true);
 }
+/* 同じ長押し・ドラッグ操作を、行全体で並べ替える一覧にも適用する。 */
+function installListReorder(list,selector,allowed,onMove){
+  let drag=null;
+  const rows=()=>Array.from(list.children).filter(r=>r.matches(selector));
+  const scroller=el=>{for(let e=el;e;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight)return e}return null};
+  const clear=d=>{list.classList.remove('list-sorting');d.rows.forEach(r=>{r.style.transform='';r.classList.remove('list-dragging')})};
+  const scrollTop=d=>d.sc?d.sc.scrollTop:0;
+  const update=()=>{
+    const d=drag,dy=d.y-d.y0+scrollTop(d)-d.s0,mid=d.top[d.from]+d.h[d.from]/2+dy;
+    d.row.style.transform='translateY('+dy+'px)';
+    let to=d.from;
+    for(let j=d.from+1;j<d.rows.length;j++){if(mid>d.top[j]+d.h[j]/2)to=j;else break}
+    if(to===d.from)for(let j=d.from-1;j>=0;j--){if(mid<d.top[j]+d.h[j]/2)to=j;else break}
+    d.to=to;
+    d.rows.forEach((r,j)=>{if(j===d.from)return;const shift=j>d.from&&j<=to?-d.step:j<d.from&&j>=to?d.step:0;r.style.transform=shift?'translateY('+shift+'px)':''});
+  };
+  installHoldDrag(list,target=>{
+    const row=target.closest(selector);return row&&row.parentElement===list&&allowed()&&rows().length>1?row:null;
+  },(row,x,y)=>{
+    if(drag||!allowed())return false;
+    const rs=rows(),from=rs.indexOf(row);if(from<0||rs.length<2)return false;
+    const rects=rs.map(r=>r.getBoundingClientRect()),h=rects.map(r=>r.height),top=rects.map(r=>r.top);
+    const gap=from+1<rs.length?top[from+1]-top[from]-h[from]:top[from]-top[from-1]-h[from-1];
+    drag={row,rows:rs,from,to:from,top,h,step:h[from]+gap,sc:scroller(list),y0:y,y};
+    drag.s0=scrollTop(drag);list.classList.add('list-sorting');row.classList.add('list-dragging');
+  },(x,y)=>{
+    if(!drag)return;
+    drag.y=y;
+    if(drag.sc){const r=drag.sc.getBoundingClientRect();if(y<r.top+30)drag.sc.scrollTop-=12;else if(y>r.bottom-30)drag.sc.scrollTop+=12}
+    update();
+  },(apply,p)=>{
+    if(!drag)return;
+    const d=drag;drag=null;
+    const rs=rows(),same=rs.length===d.rows.length&&rs.every((r,i)=>r===d.rows[i]);
+    if(apply&&p.moved&&same&&allowed()&&d.to!==d.from){
+      d.rows.forEach(r=>r.style.transition='none');clear(d);void list.offsetHeight;d.rows.forEach(r=>r.style.transition='');
+      onMove(d.from,d.to,d.rows);
+    }else clear(d);
+  });
+  list.addEventListener('keydown',e=>{
+    if(e.isComposing||!allowed()||!['ArrowUp','ArrowDown'].includes(e.key))return;
+    const rs=rows(),from=rs.indexOf(e.target.closest(selector)),to=from+(e.key==='ArrowUp'?-1:1);
+    if(from<0||to<0||to>=rs.length)return;
+    e.preventDefault();e.stopPropagation();if(onMove(from,to,rs)!==false)rows()[to]?.focus({preventScroll:true});
+  });
+}
+
 {
   /* つかんだときの各行の位置（一覧の中の座標）と高さを覚えておき、指やマウスの動きとスクロール量から、
      つかんだ行の位置と、並べ替えたあとの位置（to）を計算する */
@@ -4343,7 +4394,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.19', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.20', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4709,7 +4760,7 @@ function renderCast(force){
   let h=L.map((t,i)=>{
     if(!t.trim()) return '';
     if(i===castEdit) return castForm(t,true);
-    return `<button type="button" class="crow" data-i="${i}">${esc(t)}</button>`;
+    return `<button type="button" class="crow" data-i="${i}" aria-keyshortcuts="ArrowUp ArrowDown">${esc(t)}</button>`;
   }).join('');
   if(castAdding) h+=castForm('',false);
   $('castList').innerHTML=h;
@@ -4726,6 +4777,20 @@ function castMove(i,d){
   if(j==null) return i;
   [L[i],L[j]]=[L[j],L[i]]; setCast(L); return j;
 }
+/* 見えている人物だけの順番を入れ替え、間の空行はそのまま残す。 */
+function reorderCastLines(lines,from,to){
+  const idx=lines.map((t,i)=>t.trim()?i:-1).filter(i=>i>=0);
+  if(from<0||to<0||from>=idx.length||to>=idx.length||from===to)return null;
+  const values=idx.map(i=>lines[i]),next=lines.slice();
+  values.splice(to,0,values.splice(from,1)[0]);idx.forEach((i,j)=>next[i]=values[j]);return next;
+}
+function canReorderCast(){return !castLocked()&&castEdit<0&&!castAdding}
+installListReorder($('castList'),'.crow',canReorderCast,(from,to,rows)=>{
+  const lines=castLines(),idx=lines.map((t,i)=>t.trim()?i:-1).filter(i=>i>=0);
+  if(!canReorderCast()||rows.length!==idx.length||rows.some((r,j)=>+r.dataset.i!==idx[j]||r.textContent!==lines[idx[j]]))return false;
+  const next=reorderCastLines(lines,from,to);if(!next)return false;
+  setCast(next);return true;
+});
 function castDel(i){ const L=castLines(), t=L[i]; L.splice(i,1); castEdit=-1; setCast(L); toast(`「${t.trim()}」を人物一覧から削除しました`); }
 $('castAdd').addEventListener('click',()=>{ if(castLocked()) return; castEdit=-1; castAdding=true; renderCast(true); });
 $('castList').addEventListener('click',e=>{

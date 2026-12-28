@@ -802,6 +802,14 @@ body{background:var(--bar)}
 #tabFind #rMode[hidden]{display:none}
 /* 本文：ルビの一覧を開いている間は、ルビの文字の右に朱の線を引く（検索語の黄色の塗りと見分けられるように） */
 #sheets.rubyhl .ruby{box-shadow:inset -2px 0 0 var(--accent)}
+/* 校正パネル：3アプリ共通の結果表示 */
+.proof-summary{flex:0 0 auto;margin:0;padding:0 4px;font:400 12px/1.6 var(--wu-font);color:var(--wu-muted);font-variant-numeric:tabular-nums}
+:is(#lList,#lints):empty{display:none}
+:is(#lList,#lints) .proof-item{padding:6px;border:0;border-radius:5px;background:transparent;text-align:left;font:400 12px/1.5 var(--wu-font)}
+:is(#lList,#lints) .proof-item:hover,:is(#lList,#lints) .proof-item.on{background:var(--pill)}
+:is(#lList,#lints) .proof-item .k{display:block;font:400 14px/1.5 var(--wu-font);color:var(--accent);white-space:normal;overflow-wrap:anywhere}
+:is(#lList,#lints) .proof-item .s{display:block;font:400 12px/1.5 var(--wu-font);overflow-wrap:anywhere;word-break:normal}
+:is(#lList,#lints) .proof-item mark{background:var(--hit);color:inherit;border-radius:2px;box-shadow:none}
 </style>
 <script src="firebase-config.js"></script>
 <script src="firebase.js"></script>
@@ -1409,9 +1417,9 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   </section>
 
   <section class="tab" id="tabLint" hidden>
-    <div class="tabhead"><span id="lCount"></span><span class="small">原稿の順</span></div>
+    <div class="proof-summary" id="lCount" hidden></div>
+    <p class="proof-summary" id="lEmpty" hidden>指摘事項はありません</p>
     <ol id="lList"></ol>
-    <p class="small" id="lEmpty" hidden>誤りは見つかりません。</p>
     <p class="small" id="lIgn" hidden><span id="lIgnN"></span>　<button type="button" id="lIgnReset" class="lnk">すべて知らせるように戻す</button></p>
   </section>
   <section class="tab" id="tabFind" hidden>
@@ -3247,12 +3255,13 @@ function drawLint(){
 }
 function renderLintList(){
   $('lCount').textContent=lints.length?lints.length+'件':'';
+  $('lCount').hidden=!lints.length;
   $('lEmpty').hidden=lints.length>0;
   const ni=String(notes.lintIgnore||'').split(',').filter(Boolean).length;
   $('lIgn').hidden=!ni; $('lIgnN').textContent=`「知らせない」にした柱：${ni}件`;
   const sig=lintSig; if(sig===lintListSig) return; lintListSig=sig;
   const snip=(a,b)=>esc(doc.slice(a,b).join('').replace(/\n/g,'／'));
-  $('lList').innerHTML=lints.slice(0,300).map((x,k)=>`<li><button type="button" data-i="${x.a}"><span class="m">${posLabel(colOf(x.a))}</span><span class="k">${esc(x.k)}</span><span class="s">${snip(Math.max(0,x.a-8),x.a)}<mark>${snip(x.a,x.b)}</mark>${snip(x.b,Math.min(doc.length,x.b+8))}</span></button>${x.fix?`<button type="button" class="lfix" data-f="${k}">修正する</button>`:''}${x.ign?`<button type="button" class="lfix lign" data-g="${esc(x.ign)}">この柱は知らせない</button>`:''}</li>`).join('')
+  $('lList').innerHTML=lints.slice(0,300).map((x,k)=>`<li><button type="button" class="proof-item" data-i="${x.a}"><span class="m">${posLabel(colOf(x.a))}</span><span class="k">${esc(x.k)}</span><span class="s">${snip(Math.max(0,x.a-8),x.a)}<mark>${snip(x.a,x.b)}</mark>${snip(x.b,Math.min(doc.length,x.b+8))}</span></button>${x.fix?`<button type="button" class="lfix" data-f="${k}">修正する</button>`:''}${x.ign?`<button type="button" class="lfix lign" data-g="${esc(x.ign)}">この柱は知らせない</button>`:''}</li>`).join('')
     +(lints.length>300?`<li class="small">ほか${lints.length-300}件</li>`:'');
 }
 function renderFindList(){
@@ -4410,7 +4419,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.24', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.25', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

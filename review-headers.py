@@ -41,8 +41,12 @@ with sync_playwright() as p:
                 m=metrics(page,header)
                 assert abs(m['height']-55)<1 and m['toolsOverflow']<=1 and m['statsRight']<=w+1 and m['statsDisplay']!='none', (app,w,m)
                 assert m['position']=='sticky' and abs(m['top'])<1,(app,w,m)
-                page.evaluate("window.scrollTo(0,Math.min(500,document.documentElement.scrollHeight-innerHeight))")
+                page.evaluate("""()=>{const el=document.querySelectorAll('.page')[1];if(!el)throw Error('fixture needs two pages');const pad=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||65;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-pad,behavior:'instant'})}""")
                 page.wait_for_function("window.scrollY>100",timeout=5000)
+                # Allow proximity snap to settle at the actual second-page anchor.
+                page.wait_for_timeout(250)
+                before_scroll=page.evaluate('window.scrollY')
+                assert before_scroll>100,(app,w,'second page did not settle',before_scroll)
                 assert abs(metrics(page,header)['top'])<1,(app,w,metrics(page,header))
             elif app=='kousei':
                 page.evaluate('T.prepareSettings()')
@@ -50,9 +54,16 @@ with sync_playwright() as p:
             assert m['guard']=='fixed' and m['guardHeight']=='1px' and m['guardEvents']=='none', (app,w,m)
             assert m['guardBackground']==m['headerBackground'] and m['overflow']<=1,(app,w,m)
             gear=page.get_by_role('button',name='設定',exact=True)
-            gear.click()
+            # A locator click can request scrollIntoView even on sticky controls.
+            # Tap/click actual visible coordinates, like a user.
+            gear.wait_for(state='visible')
+            rect=gear.bounding_box()
+            x,y=rect['x']+rect['width']/2,rect['y']+rect['height']/2
+            assert 0<x<w and 0<y<h,(app,w,rect)
+            if touch: c.pages[0].touchscreen.tap(x,y)
+            else: page.mouse.click(x,y)
             page.get_by_role('menu',name='設定',exact=True).wait_for(state='visible',timeout=5000)
-            if vertical: assert page.evaluate('window.scrollY')>100,(app,w,'gear scroll reset')
+            if vertical: assert abs(page.evaluate('window.scrollY')-before_scroll)<3,(app,w,'gear scroll reset',before_scroll,page.evaluate('window.scrollY'))
             assert not errors,(app,w,errors)
             print(f'PASS {app} {w}x{h} touch={touch} {m}',flush=True)
             c.close()

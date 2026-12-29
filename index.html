@@ -1394,7 +1394,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   <section class="tab" id="tabScenes">
     <div class="tabhead" id="olMeta" hidden><span id="olCount"></span></div>
     <ol id="olList"></ol>
-    <p class="small" id="olEmpty" hidden>柱はまだありません。</p>
+    <p class="small" id="olEmpty" hidden>柱はまだありません</p>
   </section>
 
   <section class="tab" id="tabPeople" hidden>
@@ -1531,7 +1531,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.31</span>
+  <span id="appVer">Version 1.97.32</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4412,7 +4412,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.31', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.32', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

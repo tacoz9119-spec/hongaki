@@ -785,6 +785,15 @@ body{background:var(--bar)}
 :is(#lList,#lints) .proof-item .k{display:block;font:400 14px/1.5 var(--wu-font);color:var(--accent);white-space:normal;overflow-wrap:anywhere}
 :is(#lList,#lints) .proof-item .s{display:block;font:400 12px/1.5 var(--wu-font);overflow-wrap:anywhere;word-break:normal}
 :is(#lList,#lints) .proof-item mark{background:var(--hit);color:inherit;border-radius:2px;box-shadow:none}
+/* 柱・目次：空表示と一覧の共通基準。柱番号、場面情報、節の文字数と行構成は各アプリの仕様を維持。 */
+:is(#tabScenes,#tabToc) #olList:empty{display:none}
+:is(#tabScenes,#tabToc) #olEmpty{margin:0;padding:0 4px;font:400 12px/1.6 var(--wu-font);color:var(--wu-muted)}
+:is(#tabScenes,#tabToc) #olMeta{padding:0 4px;font:400 12px/1.5 var(--wu-font);color:var(--wu-muted)}
+:is(#tabScenes,#tabToc) #olList{gap:0}
+:is(#tabScenes,#tabToc) #olList button[data-i]{padding:8px 6px;border-radius:5px;line-height:1.5;column-gap:8px}
+:is(#tabScenes,#tabToc) #olList .t{font:400 14px/1.5 var(--wu-font);color:var(--ink)}
+:is(#tabScenes,#tabToc) #olList :is(.n,.m){font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);font-variant-numeric:tabular-nums}
+:is(#tabScenes,#tabToc) #olList li.cur button[data-i],:is(#tabScenes,#tabToc) #olList button[data-i]:hover{background:var(--pill)}
 /* パネル入力欄・件数：人物とメモの共通表示 */
 .panel-entry-head{min-height:32px;gap:8px;padding:0 2px}
 .panel-entry-head b{font:700 14px/1.5 var(--wu-font);color:var(--ink);letter-spacing:0}
@@ -1383,9 +1392,9 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
   </div>
 
   <section class="tab" id="tabScenes">
-    <div class="tabhead"><span id="olCount"></span></div>
+    <div class="tabhead" id="olMeta" hidden><span id="olCount"></span></div>
     <ol id="olList"></ol>
-    <p class="small" id="olEmpty" hidden>柱はまだありません。メニューの「柱」で書式を切り替えると、ここに一覧が表示されます。</p>
+    <p class="small" id="olEmpty" hidden>柱はまだありません。</p>
   </section>
 
   <section class="tab" id="tabPeople" hidden>
@@ -1503,7 +1512,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">ルビ</th><td>文字を選択してツールバーの「ルビ」。記法：｜親文字《よみ》。読みを押すと修正・解除</td></tr>
       <tr><th scope="row">元に戻す</th><td>⌘Z（やり直し：⇧⌘Z）</td></tr>
       <tr><th scope="row">ページの移動</th><td>ツールバーの矢印で1ページまたは10ページずつ移動</td></tr>
-      <tr><th scope="row">柱一覧</th><td>柱タブで場面へ移動。行をドラッグして場面ごと並べ替え（タッチでは長押し）</td></tr>
+      <tr><th scope="row">柱一覧</th><td>ツールバーの「柱」で行の書式を切り替えると、柱タブに一覧を表示。項目を押すと場面へ移動。行をドラッグして場面ごと並べ替え（タッチでは長押し）</td></tr>
       <tr><th scope="row">人物</th><td>人物タブで人物を登録。ドラッグして並べ替え（タッチでは長押し）。セリフのある人物と場面を確認</td></tr>
       <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。Shift＋Enterで改行。書き出しには含めない</td></tr>
       <tr><th scope="row">検索</th><td>検索タブまたは⌘F。検索語を入力すると結果一覧と本文の色付けを表示し、検索語を消すと解除。結果を押すと該当箇所へ移動。Enterで次へ、⇧Enterで前へ。置き換えも可能</td></tr>
@@ -1522,7 +1531,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.30</span>
+  <span id="appVer">Version 1.97.31</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -3005,6 +3014,7 @@ function updatePanels(){
   if(sig!==olSig){
     olSig=sig; olItems=items;
     $('olCount').textContent=items.length?items.length+'場面':'';
+    $('olMeta').hidden=!items.length;
     $('olList').innerHTML=items.map((x,k)=>{
       return `<li><button type="button" data-i="${x.i}" aria-keyshortcuts="ArrowUp ArrowDown"><span class="ol-leading"><span class="n">${k+1}</span></span><span class="t">${esc(x.text||'（柱の文言なし）')}</span><span class="m">${posLabel(x.c)}・${(x.len/PER).toFixed(1)}枚</span></button></li>`;
     }).join('');
@@ -4402,7 +4412,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.30', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.31', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

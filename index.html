@@ -799,10 +799,10 @@ body{background:var(--bar)}
 .panel-entry-head b{font:700 14px/1.5 var(--wu-font);color:var(--ink);letter-spacing:0}
 .panel-entry-head small{font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);margin-left:8px}
 .panel-entry-head small:empty{display:none}
-.bform.panel-entry{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 10px 6px;box-sizing:border-box;background:var(--desk);border-radius:5px}
+.bform.panel-entry{display:flex;flex-direction:column;gap:var(--wu-entry-gap);margin:0;padding:var(--wu-entry-padding);box-sizing:border-box;background:var(--desk);border-radius:5px}
 .bform.panel-entry :is(input,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:400 14px/1.5 var(--wu-font);color:var(--ink);outline:none}
-.bform.panel-entry input{height:30px}
-.bform.panel-entry textarea{min-height:30px;padding:calc((30px - 1.5em)/2) 0;resize:none;overflow:hidden}
+.bform.panel-entry input{height:var(--wu-entry-height)}
+.bform.panel-entry textarea{min-height:var(--wu-entry-height);padding:calc((var(--wu-entry-height) - 1.5em)/2) 0;resize:none;overflow:hidden}
 .bform.panel-entry :is(input,textarea)::placeholder{color:var(--wu-muted);opacity:.6}
 .bform.panel-entry .hint{margin:0;font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);white-space:normal;overflow-wrap:anywhere;word-break:normal}
 :is(#memoList,#bsMemos) .bform.panel-entry :is(.cops,.bops){display:flex;gap:16px;margin:0}
@@ -1361,6 +1361,21 @@ function createWritingSettingsMenu(o){
 /* Hover is distinct from the current/expanded state. */
 :root :is(#bSet,#bDocs,#bMore,#bMan,#bDoc,#bLook,button[data-act="open-settings"])[aria-expanded="true"],
 :root :is(.writing-settings-menu .wsm-item,#topMenu .mrow,#subMenu .mrow,#menus .menu.toolbar-menu .mi):is([aria-expanded="true"],.open){background:var(--wu-selected)}
+
+/* Series UI polish: shared rhythms for lists, panel headings and UI entry forms. */
+:root{
+  --wu-panel-gap:8px;
+  --wu-list-gap:6px;
+  --wu-list-heading-height:43px;
+  --wu-list-heading-bottom:9px;
+  --wu-search-height:34px;
+  --wu-list-row-desktop:36px;
+  --wu-list-row-pad-block:6px;
+  --wu-list-row-pad-inline:12px;
+  --wu-entry-gap:4px;
+  --wu-entry-padding:8px 10px 6px;
+  --wu-entry-height:30px;
+}
 </style>
 <style id="app-visual-style">
 /* Use the common UI font and proportional glyph spacing, not the manuscript font. */
@@ -1372,6 +1387,15 @@ function createWritingSettingsMenu(o){
 :root .mm .mrow.open{background:var(--wu-selected)}
 :root #fList .m{font-size:12px}
 :root .panel .lrows li.sel>button.lrow{background:var(--wu-selected)!important}
+
+/* Shared panel gap between sections, not between the heading and its own list. */
+:root #outline{gap:var(--wu-panel-gap)}
+:root #tabNotes,:root #tabPeople{gap:var(--wu-panel-gap)}
+:root #castBox{padding-bottom:var(--wu-panel-gap);margin-bottom:0;border-bottom-color:var(--wu-hair)}
+:root #tabPeople>.csec:not(#castBox){margin-bottom:calc(-1 * var(--wu-panel-gap))}
+:root #tabFind .fbox{gap:var(--wu-panel-gap)}
+:root #tabFind .search{height:var(--wu-search-height)}
+:root #memoList{gap:var(--wu-list-gap)}
 </style>
 </head>
 <body>
@@ -1558,7 +1582,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.33</span>
+  <span id="appVer">Version 1.97.34</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4439,7 +4463,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.33', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.34', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

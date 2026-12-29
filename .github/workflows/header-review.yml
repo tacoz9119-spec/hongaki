@@ -1,0 +1,45 @@
+name: Four app safe-area header Chrome test
+on:
+  push:
+    branches: [codex/common-ipad-header-smoke-20261229]
+permissions:
+  contents: read
+jobs:
+  header:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/Tebikae
+          ref: e65910eecb46535912592acb53c2b012b2024f85
+          path: Tebikae
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: af6961fad21edb5eeb67dda54949947bb167f38e
+          path: kousei
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/hongaki
+          ref: 14cf009b30b6f97b327ea1e13f18927e4fcb9750
+          path: hongaki
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/bunpitu
+          ref: 1a9271c1df7d630f5b1bb0f0e8949842db7371ce
+          path: bunpitu
+          persist-credentials: false
+      - name: Test actual headers using installed Chrome
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-headers.py

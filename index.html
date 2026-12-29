@@ -818,7 +818,7 @@ body{background:var(--bar)}
 .bform.panel-entry{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 10px 6px;box-sizing:border-box;background:var(--desk);border-radius:5px}
 .bform.panel-entry :is(input,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:400 14px/1.5 var(--wu-font);color:var(--ink);outline:none}
 .bform.panel-entry input{height:30px}
-.bform.panel-entry textarea{min-height:0;resize:none;overflow:hidden}
+.bform.panel-entry textarea{min-height:30px;padding:calc((30px - 1.5em)/2) 0;resize:none;overflow:hidden}
 .bform.panel-entry :is(input,textarea)::placeholder{color:var(--wu-muted);opacity:.6}
 .bform.panel-entry .hint{margin:0;font:400 12px/1.5 var(--wu-font);color:var(--wu-muted);white-space:normal;overflow-wrap:anywhere;word-break:normal}
 :is(#memoList,#bsMemos) .bform.panel-entry :is(.cops,.bops){display:flex;gap:16px;margin:0}
@@ -1535,7 +1535,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">ページの移動</th><td>帯の矢印で1ページまたは10ページずつ移動</td></tr>
       <tr><th scope="row">柱一覧</th><td>柱タブで場面へ移動。行をドラッグして場面ごと並べ替え（タッチでは長押し）</td></tr>
       <tr><th scope="row">人物</th><td>人物タブで人物を登録。ドラッグして並べ替え（タッチでは長押し）。セリフのある人物と場面を確認</td></tr>
-      <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。書き出しには含めない</td></tr>
+      <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。Shift＋Enterで改行。書き出しには含めない</td></tr>
       <tr><th scope="row">検索</th><td>検索タブまたは⌘F。Enterで次へ、⇧Enterで前へ。置き換えも可能</td></tr>
       <tr><th scope="row">校正</th><td>校正タブで記号・空白・脚本書式の誤りを確認。本文に波線を表示</td></tr>
       <tr><th scope="row">ルビの一覧</th><td>検索タブでルビを一覧表示。親文字ごとに読みの違いを確認</td></tr>
@@ -4435,7 +4435,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.26', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.27', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4949,8 +4949,8 @@ function setMemo(list){
 }
 function fitMemo(t){ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
 function memoForm(t,edit,index=-1,count=0){
-  return `<div class="bform pedit panel-entry"><textarea rows="${edit?1:2}" aria-label="${edit?'メモを直す':'メモを追加'}" placeholder="${edit?'':'メモ'}" spellcheck="false">${esc(t)}</textarea>`+
-    `<div class="hint">${edit?'Enterで決定':'Enterで追加'}・Shift＋Enterで改行・Escでやめる</div>`+
+  return `<div class="bform pedit panel-entry"><textarea rows="1" aria-label="${edit?'メモを直す':'メモを追加'}" placeholder="${edit?'':'メモ'}" spellcheck="false">${esc(t)}</textarea>`+
+    `<div class="hint">${edit?'Enterで決定':'Enterで追加'}・Escでやめる</div>`+
     (edit?'<div class="cops"><button type="button" class="lnk" data-op="up"'+(index<=0?' disabled':'')+'>上へ</button><button type="button" class="lnk" data-op="down"'+(index>=count-1?' disabled':'')+'>下へ</button><button type="button" class="lnk" data-op="del">削除</button></div>':'')+'</div>';
 }
 function renderMemo(force){

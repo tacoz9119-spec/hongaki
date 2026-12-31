@@ -314,7 +314,7 @@ with sync_playwright() as p:
         # Readability changes are confined to UI; the manuscript geometry and font must be identical.
         def typography(sel):
             return page.locator(sel).first.evaluate("e=>{const c=getComputedStyle(e);return [c.fontSize,c.fontWeight,c.fontFamily]}")
-        for sel,expected in [('#title',['18px','300']),('.bar .stats',['14px','300']),('#outline .tabs button[aria-selected=true]',['14px','400']),('#outline .tabs button[aria-selected=false]',['14px','300']),('#memoBox .chead b',['16px','400']),('#memoBox .chead small',['14px','300']),('#tabFind .search input',['16px','300'])]:
+        for sel,expected in [('#title',['18px','300']),('.bar .stats',['14px','300']),('#outline .tabs button[aria-selected=true]',['14px','400']),('#outline .tabs button[aria-selected=false]',['14px','300']),('#outline',['15px','300']),('#memoBox .chead b',['15px','400']),('#memoAdd',['14px','300']),('#memoBox .chead small',['14px','300']),('#tabFind .search input',['15px','300'])]:
             actual=typography(sel)
             assert actual[:2]==expected and 'Writing Hiragino Sans' in actual[2],(sel,actual)
         unchanged=ev("""()=>{const sheet=document.getElementById('editor-ui-typography').sheet;

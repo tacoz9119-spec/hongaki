@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hongaki</title>
-<meta name="theme-color" content="#F5F6F6">
+<meta name="theme-color" content="#F8F8F8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hongaki">
@@ -1397,6 +1397,79 @@ function createWritingSettingsMenu(o){
 :root #tabFind .search{height:var(--wu-search-height)}
 :root #memoList{gap:var(--wu-list-gap)}
 </style>
+<style id="editor-ui-typography">
+/* Kousei / Tebikae approved UI: A palette, W3/W4, 14/16/18px.
+   Actual manuscript fonts, cells, line spacing, ruler and print geometry stay independent. */
+@font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W3");font-style:normal;font-weight:300}
+@font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W4");font-style:normal;font-weight:400}
+:root[lang]{
+ --editor-ui-regular:300;--editor-ui-emphasis:400;
+ --wu-ui-font:"Writing Hiragino Sans","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+ --wu-font:var(--wu-ui-font);
+}
+:root[lang][data-theme="light"]{
+ --bar:#F8F8F8;--desk:#F0F0F0;--edge:#D5D5D5;--hair:#E1E1E1;
+ --muted:#4C5557;--editor-ui-surface:#FCFCFC;
+ --wu-toolbar:#F8F8F8;--wu-hover:#F0F0F0;--wu-selected:#EAEAEA;
+}
+@media(prefers-color-scheme:light){:root[lang]:not([data-theme]){
+ --bar:#F8F8F8;--desk:#F0F0F0;--edge:#D5D5D5;--hair:#E1E1E1;
+ --muted:#4C5557;--editor-ui-surface:#FCFCFC;
+ --wu-toolbar:#F8F8F8;--wu-hover:#F0F0F0;--wu-selected:#EAEAEA;
+}}
+:root[lang][data-theme="dark"]{--muted:#A6AFB0}
+@media(prefers-color-scheme:dark){:root[lang]:not([data-theme]){--muted:#A6AFB0}}
+:root[lang] :is(.bar,#outline,.panel,#ctxMenu,#topMenu,#subMenu,#rubyPop,.writing-settings-menu,.history-v2-dialog,.writing-history-panel,.wu-owner-gate,#rescueNotice,.toast,.history-v2-toast){
+ --f-ui:var(--wu-ui-font);--paper:var(--editor-ui-surface,#FCFCFB);--wu-surface:var(--paper);
+ font-family:var(--wu-ui-font);font-weight:var(--editor-ui-regular);font-synthesis:none;
+}
+:root[lang][data-theme="dark"] :is(.bar,#outline,.panel,#ctxMenu,#topMenu,#subMenu,#rubyPop,.writing-settings-menu,.history-v2-dialog,.writing-history-panel,.wu-owner-gate,#rescueNotice,.toast,.history-v2-toast){--paper:#1E2325}
+@media(prefers-color-scheme:dark){:root[lang]:not([data-theme]) :is(.bar,#outline,.panel,#ctxMenu,#topMenu,#subMenu,#rubyPop,.writing-settings-menu,.history-v2-dialog,.writing-history-panel,.wu-owner-gate,#rescueNotice,.toast,.history-v2-toast){--paper:#1E2325}}
+/* Toolbar and side-panel tabs are compact UI, not manuscript text. */
+:root[lang] #title{font-family:var(--wu-ui-font);font-size:18px;font-weight:var(--editor-ui-regular)}
+:root[lang] #title::placeholder{font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.bar .stats,.bar .stats b,#sSave,.bar .tools .lbl){font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.bar .tools button,.bar .tools button.ins,.bar .tools .zoom button,#outline .tabs button,#outline .rmode button,.panel .pbtns[role="group"] button){
+ font-family:var(--wu-ui-font);font-size:14px!important;font-weight:var(--editor-ui-regular);
+}
+:root[lang] :is(.bar .tools .seg button[aria-pressed="true"],#outline .tabs button[aria-selected="true"],#outline .rmode button[aria-pressed="true"],.panel .pbtns[role="group"] button[aria-pressed="true"]){font-weight:var(--editor-ui-emphasis)}
+:root[lang] #outline{font-size:16px}
+:root[lang] #outline :is(.panel-entry-head b,.csec .chead b,#tabFind #rSec .chead b,#rList .gh){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] #outline :is(.panel-entry-head small,.csec .chead small,#tabFind #rSec .chead small){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(#olList .t,#pplList .nm,.clist .crow,.clist .citem,.clist .cname,.clist .cname button,.plist .pcard,#rList .r,#rList .s,#fList .s,#lList .proof-item .k,#lList .proof-item .s){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(#olList .n,#olList .m,#pplList .m,#rList .m,#rList .r small,#rList .gh .w,#rList .gh .c,#fList .m,#lList .m,.proof-item .m,.tabhead,.tabhead .lbl,#olMeta,.fmeta,#fCount,.bform .hint){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(#olEmpty,#pplEmpty,#rNone,.proof-summary,.cempty,.small,.fhint){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(.csec button.add,#rSec button.ruby-toggle,.frow button,.fmeta button,.cops button,.bops button,#lList .lfix,.chips button){font-family:var(--wu-ui-font);font-size:14px!important;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(.bform.panel-entry input,.bform.panel-entry textarea,.fbox input,#tabFind .search input,.nbox textarea){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline .bform.panel-entry{background:var(--desk)}
+:root[lang] #outline :is(.csec button.add,#rSec button.ruby-toggle){white-space:nowrap}
+:root[lang] #outline :is(.csec .chead,.panel-entry-head){gap:4px}
+:root[lang] #outline :is(.csec .chead b,.panel-entry-head b){min-width:0}
+/* Keep the five tabs in one row on iPad and avoid narrowing the manuscript workspace. */
+:root[lang] #outline .tabs button{padding-inline:6px!important}
+:root[lang] :is(#topMenu,#subMenu,#ctxMenu,.writing-settings-menu) :is(.mrow,.mlb,.mck,.mver,.mcap,.mhint,.wsm-item,.wsm-label,.wsm-check,.wsm-version,button){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.panel,.common-settings,.history-v2-dialog,.writing-history-panel,.wu-delete-confirm) h2,:root[lang] .common-settings #m-title{font-family:var(--wu-ui-font);font-size:18px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] :is(.panel,.common-settings,.history-v2-dialog,.writing-history-panel) h3{font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] :is(.panel,.history-v2-dialog,.writing-history-panel,.wu-owner-gate){font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.panel,.history-v2-dialog,.writing-history-panel) :is(button,.chk,.lrow,.cm-row,.cm-theme button,.cm-box>.cm-row){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] .panel :is(.lrows .lt,#docList .t,#histList .t,#histDead .t){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] .panel :is(.lrows .lw,.lrows .lm,#docList .m,#histList .m,#histDead .m,.small,.note,.cmpsum,.nbox label,.rbhint,.common-help-license){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] .common-settings :is(.cm-value,.cm-row .aux,.cm-row .r,.cm-label,.cm-note,.lt){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
+:root[lang] .common-settings .cm-row:has(:is(#settings-last,#sync-last)),:root[lang] .common-settings .cm-row:has(:is(#settings-last,#sync-last)) :is(.cm-label,.lt){font-size:14px}
+:root[lang] .panel :is(.lglinks button,.lnk,button.linkish){font-size:14px!important;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.panel,.common-settings,#rubyPop) :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=button]),textarea,select){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+/* Match the pinned help layout selector (including its ID specificity). */
+:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table,:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table :is(th,td){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) h2{font-family:var(--wu-ui-font);font-size:18px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] :is(.history-v2-dialog,.writing-history-panel) :is(p,button,summary,.history-v2-preview){font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.history-v2-dialog,.writing-history-panel) section p{font-size:14px}
+:root[lang] .wu-delete-confirm .delq{font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] .wu-delete-confirm :is(.cbtns,.dact,.modal-actions) button{font-weight:var(--editor-ui-regular)!important}
+:root[lang] :is(.toast,.history-v2-toast,#rescueNotice) button{font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-emphasis)}
+/* Text copied from manuscripts in version comparison, and the ruby base sample, retain their own font. */
+:root[lang] :is(#cmpBody .cl,#histList .hprev){font-family:var(--f-text)}
+:root[lang] .rbbase{font-family:var(--f-ms);font-weight:var(--f-w)}
+</style>
 </head>
 <body>
 <script>/* 端末内の設定の保存名を「genko-…」から「hongaki-…」に変えた（Version 1.36）。古い名前の設定があれば移す */
@@ -1582,7 +1655,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.34</span>
+  <span id="appVer">Version 1.97.35</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4463,7 +4536,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.34', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.35', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -4733,7 +4806,7 @@ function applyTheme(){
   if(themeKey==='auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme',themeKey);
   document.querySelectorAll('#themeSel button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===themeKey)));
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta){ const dark=themeKey==='dark'||(themeKey==='auto'&&darkMQ&&darkMQ.matches); meta.setAttribute('content',dark?'#181D1E':'#F5F6F6'); }
+  if(meta){ const dark=themeKey==='dark'||(themeKey==='auto'&&darkMQ&&darkMQ.matches); meta.setAttribute('content',dark?'#181D1E':'#F8F8F8'); }
 }
 $('themeSel').addEventListener('click',e=>{
   const b=e.target.closest('button[data-theme]'); if(!b) return;

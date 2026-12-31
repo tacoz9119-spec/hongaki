@@ -1390,11 +1390,13 @@ function createWritingSettingsMenu(o){
 
 /* Shared panel gap between sections, not between the heading and its own list. */
 :root #outline{gap:var(--wu-panel-gap)}
-:root #tabNotes,:root #tabPeople{gap:var(--wu-panel-gap)}
+:root #outline>section.tab{gap:var(--wu-panel-gap)}
+:root #castList .crow+.panel-entry{margin-top:var(--wu-list-gap)}
+:root #castList .panel-entry:has(+.crow){margin-bottom:var(--wu-list-gap)}
 :root #castBox{padding-bottom:var(--wu-panel-gap);margin-bottom:0;border-bottom-color:var(--wu-hair)}
 :root #tabPeople>.csec:not(#castBox){margin-bottom:calc(-1 * var(--wu-panel-gap))}
 :root #tabFind .fbox{gap:var(--wu-panel-gap)}
-:root #tabFind .search{height:var(--wu-search-height)}
+:root #tabFind .search{box-sizing:border-box;height:var(--wu-search-height)}
 :root #memoList{gap:var(--wu-list-gap)}
 </style>
 <style id="editor-ui-typography">
@@ -1655,7 +1657,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.36</span>
+  <span id="appVer">Version 1.97.37</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4536,7 +4538,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.36', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.37', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

@@ -1398,7 +1398,7 @@ function createWritingSettingsMenu(o){
 :root #memoList{gap:var(--wu-list-gap)}
 </style>
 <style id="editor-ui-typography">
-/* Kousei / Tebikae approved UI: A palette, W3/W4, 14/16/18px.
+/* Kousei / Tebikae approved UI: A palette, W3/W4, 14/16/18px; side panels 14/15px.
    Actual manuscript fonts, cells, line spacing, ruler and print geometry stay independent. */
 @font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W3");font-style:normal;font-weight:300}
 @font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W4");font-style:normal;font-weight:400}
@@ -1433,14 +1433,14 @@ function createWritingSettingsMenu(o){
  font-family:var(--wu-ui-font);font-size:14px!important;font-weight:var(--editor-ui-regular);
 }
 :root[lang] :is(.bar .tools .seg button[aria-pressed="true"],#outline .tabs button[aria-selected="true"],#outline .rmode button[aria-pressed="true"],.panel .pbtns[role="group"] button[aria-pressed="true"]){font-weight:var(--editor-ui-emphasis)}
-:root[lang] #outline{font-size:16px}
-:root[lang] #outline :is(.panel-entry-head b,.csec .chead b,#tabFind #rSec .chead b,#rList .gh){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-emphasis)}
+:root[lang] #outline{font-size:15px}
+:root[lang] #outline :is(.panel-entry-head b,.csec .chead b,#tabFind #rSec .chead b,#rList .gh){font-family:var(--wu-ui-font);font-size:15px;font-weight:var(--editor-ui-emphasis)}
 :root[lang] #outline :is(.panel-entry-head small,.csec .chead small,#tabFind #rSec .chead small){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
-:root[lang] #outline :is(#olList .t,#pplList .nm,.clist .crow,.clist .citem,.clist .cname,.clist .cname button,.plist .pcard,#rList .r,#rList .s,#fList .s,#lList .proof-item .k,#lList .proof-item .s){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(#olList .t,#pplList .nm,.clist .crow,.clist .citem,.clist .cname,.clist .cname button,.plist .pcard,#rList .r,#rList .s,#fList .s,#lList .proof-item .k,#lList .proof-item .s){font-family:var(--wu-ui-font);font-size:15px;font-weight:var(--editor-ui-regular)}
 :root[lang] #outline :is(#olList .n,#olList .m,#pplList .m,#rList .m,#rList .r small,#rList .gh .w,#rList .gh .c,#fList .m,#lList .m,.proof-item .m,.tabhead,.tabhead .lbl,#olMeta,.fmeta,#fCount,.bform .hint){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
 :root[lang] #outline :is(#olEmpty,#pplEmpty,#rNone,.proof-summary,.cempty,.small,.fhint){font-family:var(--wu-ui-font);font-size:14px;font-weight:var(--editor-ui-regular)}
 :root[lang] #outline :is(.csec button.add,#rSec button.ruby-toggle,.frow button,.fmeta button,.cops button,.bops button,#lList .lfix,.chips button){font-family:var(--wu-ui-font);font-size:14px!important;font-weight:var(--editor-ui-regular)}
-:root[lang] #outline :is(.bform.panel-entry input,.bform.panel-entry textarea,.fbox input,#tabFind .search input,.nbox textarea){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] #outline :is(.bform.panel-entry input,.bform.panel-entry textarea,.fbox input,#tabFind .search input,.nbox textarea){font-family:var(--wu-ui-font);font-size:15px;font-weight:var(--editor-ui-regular)}
 :root[lang] #outline .bform.panel-entry{background:var(--desk)}
 :root[lang] #outline :is(.csec button.add,#rSec button.ruby-toggle){white-space:nowrap}
 :root[lang] #outline :is(.csec .chead,.panel-entry-head){gap:4px}
@@ -1655,7 +1655,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.35</span>
+  <span id="appVer">Version 1.97.36</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4536,7 +4536,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.35', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.36', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

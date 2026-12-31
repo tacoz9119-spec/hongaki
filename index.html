@@ -1458,7 +1458,9 @@ function createWritingSettingsMenu(o){
 :root[lang] .common-settings .cm-row:has(:is(#settings-last,#sync-last)),:root[lang] .common-settings .cm-row:has(:is(#settings-last,#sync-last)) :is(.cm-label,.lt){font-size:14px}
 :root[lang] .panel :is(.lglinks button,.lnk,button.linkish){font-size:14px!important;font-weight:var(--editor-ui-regular)}
 :root[lang] :is(.panel,.common-settings,#rubyPop) :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=button]),textarea,select){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
-:root[lang] :is(.panel,.common-settings) .common-help-table,:root[lang] :is(.panel,.common-settings) .common-help-table :is(th,td){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+/* Match the pinned help layout selector (including its ID specificity). */
+:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table,:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table :is(th,td){font-family:var(--wu-ui-font);font-size:16px;font-weight:var(--editor-ui-regular)}
+:root[lang] :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) h2{font-family:var(--wu-ui-font);font-size:18px;font-weight:var(--editor-ui-emphasis)}
 :root[lang] :is(.history-v2-dialog,.writing-history-panel) :is(p,button,summary,.history-v2-preview){font-size:16px;font-weight:var(--editor-ui-regular)}
 :root[lang] :is(.history-v2-dialog,.writing-history-panel) section p{font-size:14px}
 :root[lang] .wu-delete-confirm .delq{font-size:16px;font-weight:var(--editor-ui-regular)}

@@ -378,7 +378,7 @@ with sync_playwright() as p:
         assert re.search(r'Version \d+\.\d+\.\d+',help_table.locator('..').inner_text()) is None
         help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
         assert help_style=={'width':960,'padding':'20px','gap':'12px','title':'18px','weight':'400','line':'1px','color':help_style['color'],'last':'0px','cellPadding':'9px'} and help_style['color'] in ('rgb(225, 225, 225)','rgb(44, 51, 53)'),help_style
-        assert typography('.common-help-table td')[:2]==['16px','300']
+        assert typography('.common-help-table td')[:2]==['16px','300'] and 'Writing Hiragino Sans' in typography('.common-help-table td')[2],typography('.common-help-table td')
         assert not menu.is_visible()
         size=page.viewport_size
         # Tablet landscape, tablet portrait, and phone: adapt to available width,

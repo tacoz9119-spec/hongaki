@@ -341,8 +341,8 @@ with sync_playwright() as p:
             return result;
           }finally{p.remove()}}""")
         for name in ('outline','people','memo','lint','find','ruby'):
-            row=panel_spacing[name]
-            assert row[:2]==['6px','6px'] and abs(row[2])<1 and row[3]>=31.9,(name,panel_spacing)
+            metrics=panel_spacing[name]
+            assert metrics[:2]==['6px','6px'] and abs(metrics[2])<1 and metrics[3]>=31.9,(name,panel_spacing)
         assert abs(panel_spacing['form']-6)<1,panel_spacing
         for name in ('peopleBoundary','rubyBoundary'):
             g,pad=panel_spacing[name]

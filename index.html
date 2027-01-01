@@ -658,7 +658,6 @@ html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 /* ===== 人物パネルの見出しと一覧の間隔（Version 1.84：Writer 1.21 と同じ）=====
    見出しの行（高さ32px）のすぐ下から一覧を始める。入力欄とまわりの行のあいだは6px残す */
 .csec{gap:0}
-#tabPeople>.csec:not(#castBox){margin-bottom:-6px}   /* 「セリフのある人物」：パネルの部品どうしの間隔6pxを打ち消す */
 .clist .bform{margin:6px 0}
 .clist .bform:first-child{margin-top:0}
 .clist .bform:last-child{margin-bottom:0}
@@ -1388,16 +1387,28 @@ function createWritingSettingsMenu(o){
 :root #fList .m{font-size:12px}
 :root .panel .lrows li.sel>button.lrow{background:var(--wu-selected)!important}
 
-/* Shared panel gap between sections, not between the heading and its own list. */
+/* Shared panel rhythm: section gaps, row padding and inline form separation. */
 :root #outline{gap:var(--wu-panel-gap)}
-:root #outline>section.tab{gap:var(--wu-panel-gap)}
-:root #castList .crow+.panel-entry{margin-top:var(--wu-list-gap)}
-:root #castList .panel-entry:has(+.crow){margin-bottom:var(--wu-list-gap)}
+:root #outline>section.tab{gap:var(--wu-panel-gap);padding-bottom:var(--wu-panel-gap);box-sizing:border-box}
 :root #castBox{padding-bottom:var(--wu-panel-gap);margin-bottom:0;border-bottom-color:var(--wu-hair)}
-:root #tabPeople>.csec:not(#castBox){margin-bottom:calc(-1 * var(--wu-panel-gap))}
 :root #tabFind .fbox{gap:var(--wu-panel-gap)}
 :root #tabFind .search{box-sizing:border-box;height:var(--wu-search-height)}
-:root #memoList{gap:var(--wu-list-gap)}
+:root #outline :is(#castList,#memoList,#psetList,#olList,#pplList,#lList,#fList,#rList){row-gap:0}
+:root #outline :is(#castList,#memoList,#psetList)>:is(.crow,.pcard)+.panel-entry{margin-top:var(--wu-list-gap)}
+:root #outline :is(#castList,#memoList,#psetList)>.panel-entry:has(+:is(.crow,.pcard)){margin-bottom:var(--wu-list-gap)}
+:root #outline :is(#castList .crow,.plist .pcard,#olList button[data-i],#lList .proof-item,#fList button,#rList button){
+  box-sizing:border-box;padding-block:var(--wu-list-row-pad-block);min-height:32px
+}
+:root #outline #castList .crow{line-height:1.5}
+:root #outline :is(#olList button[data-i],#lList .proof-item,#fList button,#rList button){row-gap:var(--wu-entry-gap)}
+:root #outline #lList li{gap:var(--wu-entry-gap)}
+:root #outline #lList .lfix{margin-block:0}
+:root #tabFind #rSec{padding-top:var(--wu-panel-gap)}
+:root #outline :is(#pplEmpty,#lIgn){margin:0;padding:0 4px}
+:root #outline #pplList:empty{display:none}
+:root #outline #pplList li{padding-block:var(--wu-list-row-pad-block);gap:var(--wu-entry-gap)}
+:root #outline #pplList .pn{padding-block:0}
+:root #outline #pplList .chips{padding-bottom:0}
 </style>
 <style id="editor-ui-typography">
 /* Kousei / Tebikae approved UI: A palette, W3/W4, 14/16/18px; side panels 14px.
@@ -1529,9 +1540,11 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <textarea id="nt-cast" data-key="cast" hidden aria-hidden="true" tabindex="-1"></textarea>
       <div class="clist" id="castList"></div>
     </div>
-    <div class="csec"><div class="chead"><b>セリフのある人物<small id="pplCount"></small></b></div></div>
-    <ul id="pplList"></ul>
-    <p class="small" id="pplEmpty" hidden>セリフ（「名前「…」」の形の段落）がまだありません。</p>
+    <div class="csec" id="spokenBox">
+      <div class="chead"><b>セリフのある人物<small id="pplCount"></small></b></div>
+      <ul id="pplList"></ul>
+      <p class="small" id="pplEmpty" hidden>セリフ（「名前「…」」の形の段落）がまだありません。</p>
+    </div>
   </section>
 
   <section class="tab" id="tabNotes" hidden>
@@ -1657,7 +1670,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.38</span>
+  <span id="appVer">Version 1.97.39</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4538,7 +4551,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.38', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.39', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

@@ -61,6 +61,8 @@ function fixtureSnapshot(ids,changes=ids,meta={}){
  return {docs:ids.map(d),metadata:meta,docChanges:()=>changes.map(id=>({doc:d(id)}))};
 }
 window.T={
+  reorderFixture:scope=>{const values=['first','second\nlong','third'];setMemo(values);setTab('notes');},
+  reorderValues:scope=>memoList(),
  confirmFixture:()=>{$('delPanel').hidden=false},
  lintFixture:()=>vaultRestore({id:'lint-fixture',title:'校正テスト',d:'　'+'文字'.repeat(22)+'、、続き',y:'n',p:'',n:{},m:{},cv:false},'lint-fixture'),
  lintState:()=>{const tmp=document.createElement('template');tmp.innerHTML=spanBoxes(lints.slice(0,2000).map(x=>[x.a,x.b]));const styles=el=>Array.from(el.children,x=>x.getAttribute('style'));const actual=styles(lintLayer),expected=styles(tmp.content);return {count:lints.length,actual,expected,aligned:JSON.stringify(actual)===JSON.stringify(expected),sig:lintSig,per:PER,rows:ROWS,text:doc.join('')}},
@@ -603,4 +605,42 @@ with sync_playwright() as p:
     assert ev('T.marker()')['uid'] in ('account-A','account-B')
     assert not errors,errors
     print('PASS: durable owner marker, loss of mirror, legacy migration, mismatch and missing-owner lock, atomic first association')
+    c.close()
+    # Separate fixture for actual rendered rows, no personal data and no production service.
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()')
+    for scope,sel in [('memo', '#memoList .pcard')]:
+        ev('s=>T.reorderFixture(s)',scope)
+        page.locator(sel).first.wait_for(state='visible')
+        result=ev('''async sel=>{
+          const rs=[...document.querySelectorAll(sel)],a=rs[0],c=rs[2];
+          const pos=e=>{const r=e.getBoundingClientRect();return {identifier:1,clientX:r.left+10,clientY:r.top+r.height/2}};
+          const start=pos(a),end=pos(c),finish={...end,clientY:end.clientY+8};
+          const fire=(type,t)=>{const e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:type==='touchend'||type==='touchcancel'?[]:[t]},changedTouches:{value:[t]}});a.dispatchEvent(e);return e.defaultPrevented};
+          fire('touchstart',start);fire('touchmove',finish);fire('touchend',finish);
+          const fast=[...document.querySelectorAll(sel)].map(e=>e.textContent);
+          fire('touchstart',start);await new Promise(r=>setTimeout(r,450));
+          fire('touchmove',finish);fire('touchcancel',finish);
+          const cancelled=[...document.querySelectorAll(sel)].map(e=>e.textContent);
+          fire('touchstart',start);await new Promise(r=>setTimeout(r,450));
+          const active=a.classList.contains('list-dragging'),prevented=fire('touchmove',finish);
+          fire('touchend',finish);
+          return {active,prevented,fast,cancelled};
+        }''',sel)
+        assert result['active'] and result['prevented'] and result['fast']==result['cancelled'],(scope,result)
+        assert ev('s=>T.reorderValues(s)',scope)==['second\nlong','third','first'],(scope,result)
+        # New tap still opens the editor after a completed drag.
+        page.locator(sel).first.click()
+        assert page.locator('#memoList .pedit textarea').is_visible()
+        page.keyboard.press('Escape')
+        a=page.locator(sel).last.bounding_box();b=page.locator(sel).first.bounding_box()
+        page.mouse.move(a['x']+10,a['y']+a['height']/2)
+        page.mouse.down();page.mouse.move(b['x']+10,b['y']+b['height']/2-5,steps=8);page.mouse.up()
+        assert ev('s=>T.reorderValues(s)',scope)==['first','second\nlong','third']
+    assert not errors,errors
+    print('PASS: rendered memo/person rows: quick scroll, hold cancellation, held-drag reorder and next tap')
     c.close();browser.close()

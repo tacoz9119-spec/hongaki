@@ -707,8 +707,10 @@ body{background:var(--bar)}
 
 
 /* 人物設定・メモのカード：枠をやめ、左に2pxの線（Writer の「この原稿のメモ」と同じ形） */
-#outline .plist .pcard{border:0;border-left:2px solid var(--edge);border-radius:0;background:transparent;padding:4px 4px 4px 10px;font-size:13px;line-height:1.6}
-#outline .plist .pcard:hover{border-left-color:var(--rule);background:transparent}
+#outline .plist .pcard{position:relative;border:0;border-left:2px solid transparent;border-radius:0;background:transparent;padding:4px 4px 4px 10px;font-size:13px;line-height:1.6}
+#outline .plist .pcard:hover{border-left-color:transparent;background:transparent}
+#outline .plist .pcard::before{content:"";position:absolute;inset-block:var(--wu-list-row-pad-block);left:-2px;width:2px;background:var(--edge);pointer-events:none}
+#outline .plist .pcard:hover::before{background:var(--rule)}
 #memoBox{display:flex;flex-direction:column}
 
 /* 校正：Writer の .lint と同じ行。1行目に誤りの種類（左）と章（右）、2行目に前後の文 */
@@ -1670,7 +1672,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.39</span>
+  <span id="appVer">Version 1.97.40</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4551,7 +4553,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.39', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.40', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');

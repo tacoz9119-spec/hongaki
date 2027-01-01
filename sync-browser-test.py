@@ -319,6 +319,7 @@ with sync_playwright() as p:
         panel_spacing=ev("""()=>{const p=document.querySelector('#outline').cloneNode(true);p.style.cssText='position:fixed;left:-2000px;top:0;height:800px;visibility:hidden';document.body.append(p);
           const q=s=>p.querySelector(s),r=e=>e.getBoundingClientRect(),gap=(a,b)=>r(b).top-r(a).bottom,style=e=>getComputedStyle(e),show=s=>{p.querySelectorAll('section.tab').forEach(e=>e.hidden=e.id!==s)};
           const fill=(sel,html)=>{const e=q(sel);e.innerHTML=html;return e},row=(sel,html)=>{const e=fill(sel,html+html);return [style(e.firstElementChild).paddingTop,style(e.firstElementChild).paddingBottom,gap(e.firstElementChild,e.lastElementChild),r(e.firstElementChild).height]};
+          const marker=e=>{const c=style(e),b=getComputedStyle(e,"::before");return [b.top,b.bottom,b.left,b.width,b.position,b.pointerEvents,c.borderLeftWidth,c.borderLeftColor,b.backgroundColor,b.content,parseFloat(b.height),r(e).height]};
           try{
             show('tabScenes');q('#olMeta').hidden=false;q('#olEmpty').hidden=true;
             const ol=fill('#olList','<li><button data-i="1"><span class="t">a</span><span class="m">1</span></button></li><li><button data-i="2"><span class="t">b</span><span class="m">2</span></button></li>');
@@ -329,7 +330,7 @@ with sync_playwright() as p:
             result.form=gap(cast.children[1],cast.children[2]);
             result.peopleBoundary=[gap(q('#castBox'),q('#spokenBox')),style(q('#castBox')).paddingBottom];
             q('#pplList').replaceChildren();q('#pplEmpty').hidden=false;result.empty=[style(q('#pplList')).display,style(q('#pplEmpty')).marginTop,gap(q('#spokenBox .chead'),q('#pplEmpty'))];
-            show('tabNotes');result.memo=row('#memoList','<button class="pcard">a</button>');
+            show('tabNotes');result.memo=row('#memoList','<button class="pcard">a</button>');result.memoMarker=marker(q('#memoList .pcard'));
             show('tabLint');q('#lCount').hidden=false;q('#lEmpty').hidden=true;
             const lint=fill('#lList','<li><button class="proof-item" data-i="1"><span class="k">a</span><span class="s">b</span></button></li><li><button class="proof-item" data-i="2"><span class="k">a</span><span class="s">b</span></button></li>');
             const lb=lint.firstElementChild.firstElementChild;result.lint=[style(lb).paddingTop,style(lb).paddingBottom,gap(lint.firstElementChild,lint.lastElementChild),r(lb).height];
@@ -343,6 +344,10 @@ with sync_playwright() as p:
         for name in ('outline','people','memo','lint','find','ruby'):
             metrics=panel_spacing[name]
             assert metrics[:2]==['6px','6px'] and abs(metrics[2])<1 and metrics[3]>=31.9,(name,panel_spacing)
+        for name in ('memoMarker',):
+            m=panel_spacing[name]
+            assert m[:8]==['6px','6px','-2px','2px','absolute','none','2px','rgba(0, 0, 0, 0)'],(name,m)
+            assert m[8]!='rgba(0, 0, 0, 0)' and m[9]!='none' and abs(m[10]-(m[11]-12))<1,(name,m)
         assert abs(panel_spacing['form']-6)<1,panel_spacing
         for name in ('peopleBoundary','rubyBoundary'):
             g,pad=panel_spacing[name]

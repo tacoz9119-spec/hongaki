@@ -631,7 +631,10 @@ html[data-theme="dark"] #rubyPop{box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #outline .clist .crow:hover{background:var(--pill)}
 #outline #castList .crow{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #outline #castList.list-sorting .crow{transition:transform .15s ease}
+#outline .plist .pcard{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#outline .plist.list-sorting .pcard{transition:transform .15s ease}
 #outline #castList .crow.list-dragging{cursor:grabbing;transition:none;position:relative;z-index:2;background:var(--paper);border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.14)}
+#outline .plist .pcard.list-dragging{cursor:grabbing;transition:none;position:relative;z-index:2;background:var(--paper);border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.14)}
 
 html.ipad #outline .clist .crow{min-height:32px;padding:5px 4px}
 .clist .bform{background:var(--desk);border-radius:5px;padding:7px 10px;margin:2px 0}
@@ -1655,7 +1658,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
       <tr><th scope="row">ページの移動</th><td>ツールバーの矢印で1ページまたは10ページずつ移動</td></tr>
       <tr><th scope="row">柱一覧</th><td>ツールバーの「柱」で行の書式を切り替えると、柱タブに一覧を表示。項目を押すと場面へ移動。行をドラッグして場面ごと並べ替え（タッチでは長押し）</td></tr>
       <tr><th scope="row">人物</th><td>人物タブで人物を登録。ドラッグして並べ替え（タッチでは長押し）。セリフのある人物と場面を確認</td></tr>
-      <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。Shift＋Enterで改行。書き出しには含めない</td></tr>
+      <tr><th scope="row">メモ</th><td>メモタブで原稿ごとのメモを登録。ドラッグして並べ替え（タッチでは長押し）。Shift＋Enterで改行。書き出しには含めない</td></tr>
       <tr><th scope="row">検索</th><td>検索タブまたは⌘F。検索語を入力すると結果一覧と本文の色付けを表示し、検索語を消すと解除。結果を押すと該当箇所へ移動。Enterで次へ、⇧Enterで前へ。置き換えも可能</td></tr>
       <tr><th scope="row">校正</th><td>校正タブで記号・空白・脚本書式の誤りを確認。本文に波線を表示</td></tr>
       <tr><th scope="row">ルビの一覧</th><td>検索タブの「ルビの一覧」を表示すると、本文の該当箇所に朱の線を表示。ルビがあるときは原稿の順・親文字ごとに切り替え、読みの違いを確認。「隠す」で一覧と朱の線を解除</td></tr>
@@ -1672,7 +1675,7 @@ try{ ['theme','font','weight','focus','size','size2','tab','pno','lint','grid'].
 </div>
 <!-- メニューの項目が操作する部品（画面には出さない） -->
 <div id="stash" hidden>
-  <span id="appVer">Version 1.97.40</span>
+  <span id="appVer">Version 1.97.41</span>
   <button id="pTxt" type="button">テキストで書き出す</button>
   <button id="pPdf" type="button">PDFで書き出す</button>
   <button id="pImport" type="button">テキストを読み込む</button>
@@ -4553,7 +4556,7 @@ $('fileIn').addEventListener('change',async()=>{
 });
 
 /* 共通バックアップ v1（Hongaki/Bunpitu） */
-const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.40', BAK_NAME='Hongaki';
+const BAK=BackupV1, BAK_APP='hongaki', BAK_VER='1.97.41', BAK_NAME='Hongaki';
 function backupDoc(x){
   BAK.id(x.id); if(typeof x.d!=='string') BAK.fail('本文が不正です。');
   if(x.n!=null&&!BAK.obj(x.n)) BAK.fail('ノートが不正です。');
@@ -5094,6 +5097,12 @@ function memoCommit(){
   }
 }
 function memoMove(i,d){ const L=memoList(), j=i+d; if(j<0||j>=L.length) return i; [L[i],L[j]]=[L[j],L[i]]; setMemo(L); return j; }
+function canReorderMemo(){return !castLocked()&&memoEdit<0&&!memoAdding}
+installListReorder($('memoList'),'.pcard',canReorderMemo,(from,to,rows)=>{
+  const list=memoList();
+  if(!canReorderMemo()||rows.length!==list.length||rows.some((r,i)=>+r.dataset.i!==i||r.textContent!==list[i]))return false;
+  list.splice(to,0,list.splice(from,1)[0]);setMemo(list);return true;
+});
 function memoDel(i){ memoEdit=-1; setMemo(memoList().filter((_,k)=>k!==i)); toast('メモを1件削除しました'); }
 function memoAskDel(i){ const t=(memoList()[i]||'').replace(/\s+/g,' ').trim(); if(!t) return; const sh=t.length>16?t.slice(0,16)+'…':t; confirmDel('メモを削除',`「${sh}」を削除しますか？`,()=>memoDel(i)); }
 $('memoAdd').addEventListener('click',()=>{ if(castLocked()) return; memoEdit=-1; memoAdding=true; renderMemo(true); });

@@ -315,6 +315,39 @@ with sync_playwright() as p:
         # Measure adjacent rendered panel elements with no saved data changes.
         spacing=ev("""()=>{const f=document.querySelector('#tabFind').cloneNode(true);f.hidden=false;f.style.cssText='position:absolute;left:-1000px;top:0;width:240px;height:600px;visibility:hidden';document.querySelector('#outline').append(f);try{const a=f.querySelectorAll('.search'),r=e=>e.getBoundingClientRect();return [r(a[0]).height,r(a[1]).top-r(a[0]).bottom,getComputedStyle(f).gap]}finally{f.remove()}}""")
         assert abs(spacing[0]-34)<1 and abs(spacing[1]-8)<1 and spacing[2]=='8px',spacing
+        # Verify all panel rhythms on the real stylesheet, including populated and empty states.
+        panel_spacing=ev("""()=>{const p=document.querySelector('#outline').cloneNode(true);p.style.cssText='position:fixed;left:-2000px;top:0;height:800px;visibility:hidden';document.body.append(p);
+          const q=s=>p.querySelector(s),r=e=>e.getBoundingClientRect(),gap=(a,b)=>r(b).top-r(a).bottom,style=e=>getComputedStyle(e),show=s=>{p.querySelectorAll('section.tab').forEach(e=>e.hidden=e.id!==s)};
+          const fill=(sel,html)=>{const e=q(sel);e.innerHTML=html;return e},row=(sel,html)=>{const e=fill(sel,html+html);return [style(e.firstElementChild).paddingTop,style(e.firstElementChild).paddingBottom,gap(e.firstElementChild,e.lastElementChild),r(e.firstElementChild).height]};
+          try{
+            show('tabScenes');q('#olMeta').hidden=false;q('#olEmpty').hidden=true;
+            const ol=fill('#olList','<li><button data-i="1"><span class="t">a</span><span class="m">1</span></button></li><li><button data-i="2"><span class="t">b</span><span class="m">2</span></button></li>');
+            const ob=ol.firstElementChild.firstElementChild;
+            const result={outline:[style(ob).paddingTop,style(ob).paddingBottom,gap(ol.firstElementChild,ol.lastElementChild),r(ob).height]};
+            show('tabPeople');result.people=row('#castList','<button class="crow">a</button>');
+            const cast=q('#castList');cast.insertAdjacentHTML('beforeend','<div class="bform panel-entry"><input><div class="hint">a</div></div>');
+            result.form=gap(cast.children[1],cast.children[2]);
+            result.peopleBoundary=[gap(q('#castBox'),q('#spokenBox')),style(q('#castBox')).paddingBottom];
+            q('#pplList').replaceChildren();q('#pplEmpty').hidden=false;result.empty=[style(q('#pplList')).display,style(q('#pplEmpty')).marginTop,gap(q('#spokenBox .chead'),q('#pplEmpty'))];
+            show('tabNotes');result.memo=row('#memoList','<button class="pcard">a</button>');
+            show('tabLint');q('#lCount').hidden=false;q('#lEmpty').hidden=true;
+            const lint=fill('#lList','<li><button class="proof-item" data-i="1"><span class="k">a</span><span class="s">b</span></button></li><li><button class="proof-item" data-i="2"><span class="k">a</span><span class="s">b</span></button></li>');
+            const lb=lint.firstElementChild.firstElementChild;result.lint=[style(lb).paddingTop,style(lb).paddingBottom,gap(lint.firstElementChild,lint.lastElementChild),r(lb).height];
+            show('tabFind');const fl=fill('#fList','<li><button><span class="m">a</span><span class="s">b</span></button></li><li><button><span class="m">a</span><span class="s">b</span></button></li>');const fb=fl.firstElementChild.firstElementChild;
+            result.find=[style(fb).paddingTop,style(fb).paddingBottom,gap(fl.firstElementChild,fl.lastElementChild),r(fb).height];
+            result.rubyBoundary=[gap(fl,q('#rSec')),style(q('#rSec')).paddingTop];
+            q('#rBox').hidden=false;const rl=fill('#rList','<li><button><span class="m">a</span><span class="r">b</span></button></li><li><button><span class="m">a</span><span class="r">b</span></button></li>');const rb=rl.firstElementChild.firstElementChild;
+            result.ruby=[style(rb).paddingTop,style(rb).paddingBottom,gap(rl.firstElementChild,rl.lastElementChild),r(rb).height];
+            return result;
+          }finally{p.remove()}}""")
+        for name in ('outline','people','memo','lint','find','ruby'):
+            row=panel_spacing[name]
+            assert row[:2]==['6px','6px'] and abs(row[2])<1 and row[3]>=31.9,(name,panel_spacing)
+        assert abs(panel_spacing['form']-6)<1,panel_spacing
+        for name in ('peopleBoundary','rubyBoundary'):
+            g,pad=panel_spacing[name]
+            assert abs(g-8)<1 and pad=='8px',(name,panel_spacing)
+        assert panel_spacing['empty'][:2]==['none','0px'] and abs(panel_spacing['empty'][2])<1,panel_spacing
         def typography(sel):
             return page.locator(sel).first.evaluate("e=>{const c=getComputedStyle(e);return [c.fontSize,c.fontWeight,c.fontFamily]}")
         for sel,expected in [('#title',['18px','300']),('.bar .stats',['14px','300']),('#outline .tabs button[aria-selected=true]',['14px','400']),('#outline .tabs button[aria-selected=false]',['14px','300']),('#outline',['14px','300']),('#memoBox .chead b',['14px','400']),('#memoAdd',['14px','300']),('#memoBox .chead small',['14px','300']),('#tabFind .search input',['14px','300'])]:

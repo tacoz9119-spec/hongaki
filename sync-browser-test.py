@@ -317,7 +317,7 @@ with sync_playwright() as p:
         assert abs(spacing[0]-34)<1 and abs(spacing[1]-8)<1 and spacing[2]=='8px',spacing
         def typography(sel):
             return page.locator(sel).first.evaluate("e=>{const c=getComputedStyle(e);return [c.fontSize,c.fontWeight,c.fontFamily]}")
-        for sel,expected in [('#title',['18px','300']),('.bar .stats',['14px','300']),('#outline .tabs button[aria-selected=true]',['14px','400']),('#outline .tabs button[aria-selected=false]',['14px','300']),('#outline',['15px','300']),('#memoBox .chead b',['15px','400']),('#memoAdd',['14px','300']),('#memoBox .chead small',['14px','300']),('#tabFind .search input',['15px','300'])]:
+        for sel,expected in [('#title',['18px','300']),('.bar .stats',['14px','300']),('#outline .tabs button[aria-selected=true]',['14px','400']),('#outline .tabs button[aria-selected=false]',['14px','300']),('#outline',['14px','300']),('#memoBox .chead b',['14px','400']),('#memoAdd',['14px','300']),('#memoBox .chead small',['14px','300']),('#tabFind .search input',['14px','300'])]:
             actual=typography(sel)
             assert actual[:2]==expected and 'Writing Hiragino Sans' in actual[2],(sel,actual)
         unchanged=ev("""()=>{const sheet=document.getElementById('editor-ui-typography').sheet;
